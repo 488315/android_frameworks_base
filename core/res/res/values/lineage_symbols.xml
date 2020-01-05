@@ -21,4 +21,8 @@
     <java-symbol type="string" name="aerr_copy_crash_log_success" />
     <java-symbol type="string" name="aerr_copy_crash_log_failed" />
     <java-symbol type="string" name="config_pasty_base_url" />
+
+    <!-- Light / Regular style fonts -->
+    <java-symbol type="string" name="config_lightFontFamily" />
+    <java-symbol type="string" name="config_regularFontFamily" />
 </resources>
