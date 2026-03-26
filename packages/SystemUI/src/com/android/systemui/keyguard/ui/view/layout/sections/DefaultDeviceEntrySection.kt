@@ -21,6 +21,7 @@ import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.util.DisplayMetrics
+import android.view.Surface
 import android.view.WindowManager
 import androidx.annotation.VisibleForTesting
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -131,15 +132,33 @@ constructor(
 
         if (isUdfpsSupported) {
             deviceEntryIconViewModel.get().udfpsLocation.value?.let { udfpsLocation ->
+                // udfpsLocation contains natural (portrait) orientation coordinates.
+                // Transform to current display orientation so the icon appears at the
+                // correct physical position on landscape-default devices.
+                val naturalX = udfpsLocation.centerX
+                val naturalY = udfpsLocation.centerY
+                val displayWidth = windowManager.currentWindowMetrics.bounds.right.toFloat()
+                val displayHeight = windowManager.currentWindowMetrics.bounds.bottom.toFloat()
+                val rotation = context.display?.rotation ?: Surface.ROTATION_0
+                val (centerX, centerY) = when (rotation) {
+                    Surface.ROTATION_90 ->
+                        Pair(naturalY, displayHeight - naturalX)
+                    Surface.ROTATION_270 ->
+                        Pair(displayWidth - naturalY, naturalX)
+                    Surface.ROTATION_180 ->
+                        Pair(displayWidth - naturalX, displayHeight - naturalY)
+                    else -> // ROTATION_0: natural orientation matches display
+                        Pair(naturalX, naturalY)
+                }
                 blueprintLogger.d({
                     "udfpsLocation=$str1, scaledLocation=$str2, unusedAuthController=$str3"
                 }) {
                     str1 = "$udfpsLocation"
-                    str2 = "(${udfpsLocation.centerX}, ${udfpsLocation.centerY})"
+                    str2 = "(${centerX}, ${centerY})"
                     str3 = "${authController.udfpsLocation}"
                 }
                 centerIcon(
-                    Point(udfpsLocation.centerX.toInt(), udfpsLocation.centerY.toInt()),
+                    Point(centerX.toInt(), centerY.toInt()),
                     udfpsLocation.radius,
                     constraintSet,
                 )
