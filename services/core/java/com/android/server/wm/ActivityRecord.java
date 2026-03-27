@@ -7438,9 +7438,8 @@ final class ActivityRecord extends WindowToken {
     }
 
     /**
-     * Ignores the activity orientation request if the App is fixed-orientation portrait and has
-     * ActivityEmbedding enabled and is currently running on large screen display. Or the display
-     * could be rotated to portrait and not having large enough width for app to split.
+     * Ignores the activity orientation request for the existing ActivityEmbedding-based
+     * large-screen behavior.
      */
     @VisibleForTesting
     boolean shouldIgnoreOrientationRequests() {

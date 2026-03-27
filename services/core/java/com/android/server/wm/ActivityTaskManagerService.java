@@ -384,6 +384,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
      * change at runtime. Use mContext for non-UI purposes.
      */
     private final Context mUiContext;
+    private final LandscapeViewForAppsSettings mLandscapeViewForAppsSettings;
     final ActivityThread mSystemThread;
     H mH;
     UiHandler mUiHandler;
@@ -890,6 +891,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         mTaskFragmentOrganizerController =
                 mWindowOrganizerController.mTaskFragmentOrganizerController;
         mBackNavigationController = new BackNavigationController();
+        mLandscapeViewForAppsSettings = new LandscapeViewForAppsSettings(context);
     }
 
     public void onSystemReady() {
@@ -2263,6 +2265,31 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     public boolean canBeUniversalResizeable(@NonNull ApplicationInfo appInfo) {
         return ActivityRecord.canBeUniversalResizeable(appInfo, mWindowManager,
                 /* isLargeScreen */ true, /* forActivity */ false);
+    }
+
+    @Override
+    public boolean getLandscapeViewForAppsEnabled(@NonNull String packageName, int userId) {
+        enforceTaskPermission("getLandscapeViewForAppsEnabled()");
+        return mLandscapeViewForAppsSettings.isEnabled(userId, packageName);
+    }
+
+    @Override
+    public void setLandscapeViewForAppsEnabled(@NonNull String packageName, int userId,
+            boolean enabled) {
+        enforceTaskPermission("setLandscapeViewForAppsEnabled()");
+        mLandscapeViewForAppsSettings.setEnabled(userId, packageName, enabled);
+        synchronized (mGlobalLock) {
+            mRootWindowContainer.forAllActivities(activity -> {
+                if (activity.mUserId == userId && packageName.equals(activity.packageName)) {
+                    activity.recomputeConfiguration();
+                    activity.ensureActivityConfiguration(false /* ignoreVisibility */);
+                }
+            });
+        }
+    }
+
+    boolean isLandscapeViewForAppsEnabled(@NonNull String packageName, int userId) {
+        return mLandscapeViewForAppsSettings.isEnabled(userId, packageName);
     }
 
     @Override

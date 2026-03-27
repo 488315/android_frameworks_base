@@ -167,6 +167,8 @@ interface IActivityTaskManager {
      * ignoring possible overrides)
      */
     boolean canBeUniversalResizeable(in ApplicationInfo appInfo);
+    boolean getLandscapeViewForAppsEnabled(String packageName, int userId);
+    void setLandscapeViewForAppsEnabled(String packageName, int userId, boolean enabled);
 
     void setFocusedRootTask(int taskId);
     ActivityTaskManager.RootTaskInfo getFocusedRootTaskInfo();
