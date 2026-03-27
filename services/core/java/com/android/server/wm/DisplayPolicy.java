@@ -922,6 +922,8 @@ public class DisplayPolicy {
     /** It is called after {@link #finishScreenTurningOn}. This runs on PowerManager's thread. */
     public void screenTurnedOn() {
         onDisplaySwitchFinished();
+        mService.mTspStateController.setAwake(true);
+        mService.mDisplayQualityController.setAwake(true);
     }
 
     /** It is called after {@link #screenTurningOn}. This runs on PowerManager's thread. */
@@ -937,6 +939,8 @@ public class DisplayPolicy {
             mScreenOnListener = null;
             mService.mAtmService.mVisibleDozeUiProcess = null;
         }
+        mService.mTspStateController.setAwake(false);
+        mService.mDisplayQualityController.setAwake(false);
     }
 
     /** Return false if we are not awake yet or we have already informed of this event. */
