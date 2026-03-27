@@ -46,6 +46,7 @@ import static com.android.server.wm.AppCompatUtils.isDisplayIgnoreActivitySizeRe
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.pm.ActivityInfo;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -255,7 +256,19 @@ class AppCompatAspectRatioOverrides {
                 || AppCompatCameraPolicy.shouldCameraCompatControlOrientation(mActivityRecord)) {
             return false;
         }
-        return ActivityInfo.isFixedOrientationPortrait(mActivityRecord.getOverrideOrientation());
+        return isPortraitCompatOrientation(mActivityRecord.getOverrideOrientation())
+                || mActivityRecord.getRequestedConfigurationOrientation()
+                        == Configuration.ORIENTATION_PORTRAIT;
+    }
+
+    boolean isLandscapeViewForAppsLockLikeOrientation(@ActivityInfo.ScreenOrientation int candidate) {
+        return candidate == ActivityInfo.SCREEN_ORIENTATION_LOCKED;
+    }
+
+    private static boolean isPortraitCompatOrientation(
+            @ActivityInfo.ScreenOrientation int orientation) {
+        return ActivityInfo.isFixedOrientationPortrait(orientation)
+                || orientation == ActivityInfo.SCREEN_ORIENTATION_LOCKED;
     }
 
     boolean shouldIgnoreActivitySizeRestrictionsForDisplay() {

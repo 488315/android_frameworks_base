@@ -66,8 +66,14 @@ class AppCompatOrientationPolicy {
         final boolean hasFullscreenOverride = aspectRatioOverrides.hasFullscreenOverride();
         final boolean shouldCameraCompatControlOrientation =
                 AppCompatCameraPolicy.shouldCameraCompatControlOrientation(mActivityRecord);
+        final boolean shouldApplyLandscapeViewForApps =
+                aspectRatioOverrides.shouldApplyLandscapeViewForAppsFullscreenOverride();
         if (hasFullscreenOverride && isIgnoreOrientationRequestEnabled
-                && (isFixedOrientationLandscape(candidate) || isFixedOrientationPortrait(candidate))
+                && (isFixedOrientationLandscape(candidate)
+                        || isFixedOrientationPortrait(candidate)
+                        || (shouldApplyLandscapeViewForApps
+                                && aspectRatioOverrides
+                                        .isLandscapeViewForAppsLockLikeOrientation(candidate)))
                 // Do not override orientation to fullscreen for camera activities.
                 // Fixed-orientation activities are rarely tested in other orientations, and it
                 // often results in sideways or stretched previews. As the camera compat treatment
