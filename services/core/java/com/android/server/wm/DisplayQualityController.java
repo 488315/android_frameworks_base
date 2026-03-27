@@ -24,10 +24,10 @@ import java.io.IOException;
  * Controls Samsung MDNIE (Mobile Digital Natural Image Engine) display quality parameters
  * for the gts9wifi via sysfs nodes under /sys/class/mdnie/mdnie/.
  *
- * Manages night mode (reading filter), anti-flicker (AFC/DC dimming), white balance
- * (whiteRGB offset), content-aware scenario switching, accessibility color modes,
- * and color lens overlays. All state is persisted via Settings.System keys so user
- * preferences survive reboots.
+ * Manages reading mode (night filter), anti-flicker (AFC/DC dimming), white balance
+ * (whiteRGB per-channel offset), content-aware scenario switching, accessibility color
+ * modes, and color lens overlays. All state is persisted via Settings.System keys so
+ * user preferences survive reboots.
  *
  * Runs sysfs I/O on a dedicated HandlerThread to avoid blocking the WM lock.
  * Gated behind setAwake(false) when the display is off.
@@ -37,43 +37,53 @@ final class DisplayQualityController {
     private static final String TAG = "DisplayQualityController";
 
     // --- Sysfs nodes ---
-    private static final String MDNIE_BASE          = "/sys/class/mdnie/mdnie/";
-    private static final String NODE_NIGHT_MODE      = MDNIE_BASE + "night_mode";
-    private static final String NODE_AFC             = MDNIE_BASE + "afc";
-    private static final String NODE_WHITE_BALANCE   = MDNIE_BASE + "whiteRGB";
-    private static final String NODE_SCENARIO        = MDNIE_BASE + "scenario";
-    private static final String NODE_ACCESSIBILITY   = MDNIE_BASE + "accessibility";
-    private static final String NODE_COLOR_LENS      = MDNIE_BASE + "color_lens";
+    private static final String MDNIE_BASE        = "/sys/class/mdnie/mdnie/";
+    private static final String NODE_NIGHT_MODE   = MDNIE_BASE + "night_mode";
+    private static final String NODE_AFC          = MDNIE_BASE + "afc";
+    private static final String NODE_WHITE_BALANCE = MDNIE_BASE + "whiteRGB";
+    private static final String NODE_SCENARIO     = MDNIE_BASE + "scenario";
+    private static final String NODE_ACCESSIBILITY = MDNIE_BASE + "accessibility";
+    private static final String NODE_COLOR_LENS   = MDNIE_BASE + "color_lens";
 
     // --- Settings keys ---
     /**
-     * Night mode level: 0 = off; 1–6 maps to IC levels 0–5.
+     * Reading mode level: 0 = off; 1–6 maps to IC levels 0–5.
      * Written as "<enable> <level>" where enable=1, level=value-1.
      */
-    static final String KEY_NIGHT_MODE    = "gts9_display_night_mode";
+    static final String KEY_READING_MODE    = "display_reading_mode";
     /** Anti-flicker (AFC/DC dimming): 0 = off, 1 = on. */
-    static final String KEY_ANTI_FLICKER  = "gts9_display_anti_flicker";
-    /** White balance offset string: "<r> <g> <b>", each −40 to 0. */
-    static final String KEY_WHITE_BALANCE = "gts9_display_white_balance";
+    static final String KEY_ANTI_FLICKER    = "display_anti_flicker";
+    /**
+     * White balance red channel offset (0–40, where 40 = 0 offset, 0 = −40 offset).
+     * UI stores 0-40; controller maps to IC range [−40, 0] as (value − 40).
+     */
+    static final String KEY_WB_RED          = "display_wb_red";
+    /** White balance green channel offset (0–40, same mapping as KEY_WB_RED). */
+    static final String KEY_WB_GREEN        = "display_wb_green";
+    /** White balance blue channel offset (0–40, same mapping as KEY_WB_RED). */
+    static final String KEY_WB_BLUE         = "display_wb_blue";
     /**
      * Display scenario: −1 = auto (per focused app); 0–16 = locked to a specific
      * MDNIE scenario. See SCENARIO_* constants below.
      */
-    static final String KEY_SCENARIO      = "gts9_display_scenario";
-    /** Accessibility color mode: 0=off, 1=negative, 4=grayscale (see ACCESSIBILITY_* values). */
-    static final String KEY_ACCESSIBILITY = "gts9_display_accessibility";
+    static final String KEY_SCENARIO        = "display_mdnie_scenario";
+    /** Accessibility color mode: 0=off, 1=negative, 4=grayscale. */
+    static final String KEY_ACCESSIBILITY   = "display_color_accessibility";
     /** Color lens: "<enable> <color 0-11> <level 0-8>". "0 0 0" = off. */
-    static final String KEY_COLOR_LENS    = "gts9_display_color_lens";
+    static final String KEY_COLOR_LENS      = "display_color_lens";
 
     // --- MDNIE scenario IDs ---
-    private static final int SCENARIO_UI               = 0;
-    private static final int SCENARIO_CAMERA           = 4;
-    private static final int SCENARIO_BROWSER          = 8;
-    private static final int SCENARIO_VIDEO_ENHANCER   = 14;
+    private static final int SCENARIO_UI             = 0;
+    private static final int SCENARIO_CAMERA         = 4;
+    private static final int SCENARIO_BROWSER        = 8;
+    private static final int SCENARIO_VIDEO_ENHANCER = 14;
 
     // --- Default AFC ROI values ---
     private static final String AFC_OFF = "0 255 255 255 255 255 255 255 255 255 255 255 255";
     private static final String AFC_ON  = "1 128 128 128 128 128 128 128 128 128 128 128 128";
+
+    // White balance neutral (SeekBar default: 40 → offset 0)
+    private static final int WB_NEUTRAL = 40;
 
     // --- Known camera package prefixes ---
     private static final String[] CAMERA_PACKAGES = {
@@ -91,10 +101,11 @@ final class DisplayQualityController {
             "org.mozilla.firefox",
             "com.microsoft.emmx",
             "com.brave.browser",
+            "org.lineageos.jelly",
     };
 
-    private static final int MSG_SETTINGS_CHANGED    = 1;
-    private static final int MSG_UPDATE_WINDOW       = 2;
+    private static final int MSG_SETTINGS_CHANGED = 1;
+    private static final int MSG_UPDATE_WINDOW    = 2;
 
     private static final long WINDOW_DEBOUNCE_MS = 500;
 
@@ -143,7 +154,7 @@ final class DisplayQualityController {
     void setAwake(boolean awake) {
         mAwake = awake;
         if (awake) {
-            // Re-apply full state on screen-on to recover from any OEM resets.
+            // Re-apply full state on screen-on to recover from any OEM panel resets.
             mHandler.post(this::applyAllSettings);
         }
     }
@@ -153,26 +164,24 @@ final class DisplayQualityController {
     // -------------------------------------------------------------------------
 
     private void applyAllSettings() {
-        handleApplyNightMode();
+        handleApplyReadingMode();
         handleApplyAfc();
         handleApplyWhiteBalance();
         handleApplyAccessibility();
         handleApplyColorLens();
-        // Scenario: apply current auto-detected or locked value
         final int locked = Settings.System.getInt(
                 mContext.getContentResolver(), KEY_SCENARIO, -1);
-        int scenario = (locked >= 0 && locked <= 16) ? locked : SCENARIO_UI;
-        handleApplyScenario(scenario);
+        handleApplyScenario((locked >= 0 && locked <= 16) ? locked : SCENARIO_UI);
     }
 
-    private void handleApplyNightMode() {
+    private void handleApplyReadingMode() {
         final int value = Settings.System.getInt(
-                mContext.getContentResolver(), KEY_NIGHT_MODE, 0);
+                mContext.getContentResolver(), KEY_READING_MODE, 0);
         final String cmd;
         if (value <= 0) {
             cmd = "0 0";
         } else {
-            final int level = Math.min(value - 1, 5); // value 1–6 → level 0–5
+            final int level = Math.min(value - 1, 5); // value 1–6 → IC level 0–5
             cmd = "1 " + level;
         }
         Slog.d(TAG, "night_mode: " + cmd);
@@ -188,20 +197,13 @@ final class DisplayQualityController {
     }
 
     private void handleApplyWhiteBalance() {
-        String value = Settings.System.getString(
-                mContext.getContentResolver(), KEY_WHITE_BALANCE);
-        if (value == null || value.isEmpty()) {
-            value = "0 0 0";
-        }
-        // Validate: must be 3 integers in [-40, 0]
-        if (isValidWhiteBalance(value)) {
-            Slog.d(TAG, "whiteRGB: " + value);
-            writeCmdInternal(NODE_WHITE_BALANCE, value);
-        } else {
-            Slog.w(TAG, "whiteRGB: invalid value '" + value + "', resetting to 0 0 0");
-            Settings.System.putString(mContext.getContentResolver(), KEY_WHITE_BALANCE, "0 0 0");
-            writeCmdInternal(NODE_WHITE_BALANCE, "0 0 0");
-        }
+        // SeekBar stores 0–40; IC expects offset in [−40, 0]: offset = seekbar − 40.
+        final int r = Settings.System.getInt(mContext.getContentResolver(), KEY_WB_RED,   WB_NEUTRAL);
+        final int g = Settings.System.getInt(mContext.getContentResolver(), KEY_WB_GREEN, WB_NEUTRAL);
+        final int b = Settings.System.getInt(mContext.getContentResolver(), KEY_WB_BLUE,  WB_NEUTRAL);
+        final String cmd = (r - WB_NEUTRAL) + " " + (g - WB_NEUTRAL) + " " + (b - WB_NEUTRAL);
+        Slog.d(TAG, "whiteRGB: " + cmd);
+        writeCmdInternal(NODE_WHITE_BALANCE, cmd);
     }
 
     private void handleApplyScenario(int scenario) {
@@ -238,11 +240,9 @@ final class DisplayQualityController {
         final int locked = Settings.System.getInt(
                 mContext.getContentResolver(), KEY_SCENARIO, -1);
         if (locked >= 0 && locked <= 16) {
-            // User has locked a specific scenario — don't auto-switch.
-            return;
+            return; // User has locked a specific scenario.
         }
-        final int scenario = detectScenario(w);
-        handleApplyScenario(scenario);
+        handleApplyScenario(detectScenario(w));
     }
 
     // -------------------------------------------------------------------------
@@ -262,9 +262,8 @@ final class DisplayQualityController {
         }
 
         // Video: full-screen window keeping the display on (media players, streaming apps).
-        final int flags = w.mAttrs.flags;
         final boolean keepsScreenOn =
-                (flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
+                (w.mAttrs.flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
         if (keepsScreenOn && w.getWindowingMode() ==
                 android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN) {
             return SCENARIO_VIDEO_ENHANCER;
@@ -287,10 +286,10 @@ final class DisplayQualityController {
             }
         };
         for (String key : new String[]{
-                KEY_NIGHT_MODE, KEY_ANTI_FLICKER, KEY_WHITE_BALANCE,
+                KEY_READING_MODE, KEY_ANTI_FLICKER,
+                KEY_WB_RED, KEY_WB_GREEN, KEY_WB_BLUE,
                 KEY_SCENARIO, KEY_ACCESSIBILITY, KEY_COLOR_LENS}) {
-            cr.registerContentObserver(
-                    Settings.System.getUriFor(key), false, observer);
+            cr.registerContentObserver(Settings.System.getUriFor(key), false, observer);
         }
     }
 
@@ -306,24 +305,6 @@ final class DisplayQualityController {
             Slog.v(TAG, "wrote [" + path + "]: " + value);
         } catch (IOException e) {
             Slog.w(TAG, "write failed [" + path + "]: " + e.getMessage());
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // Validation helpers
-    // -------------------------------------------------------------------------
-
-    private static boolean isValidWhiteBalance(String value) {
-        try {
-            final String[] parts = value.split(" ");
-            if (parts.length != 3) return false;
-            for (String part : parts) {
-                final int v = Integer.parseInt(part.trim());
-                if (v < -40 || v > 0) return false;
-            }
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
         }
     }
 }
