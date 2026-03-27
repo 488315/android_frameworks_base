@@ -1706,6 +1706,13 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             displayConfig.meet();
         }
         if (configUpdated) {
+            if (isDefaultDisplay) {
+                final int rot = mDisplayRotation.getRotation();
+                // gts9wifi is landscape-primary: ROTATION_0/180 = landscape, 90/270 = portrait.
+                final boolean isPortrait = (rot == android.view.Surface.ROTATION_90
+                        || rot == android.view.Surface.ROTATION_270);
+                mWmService.mTspStateController.setOrientation(isPortrait);
+            }
             return true;
         }
 
