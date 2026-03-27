@@ -231,7 +231,9 @@ class AppCompatAspectRatioOverrides {
      * Whether to ignore fixed orientation, aspect ratio, and resizability of the activity.
      */
     boolean hasFullscreenOverride() {
-        return shouldApplyUserFullscreenOverride() || isSystemOverrideToFullscreenEnabled()
+        return shouldApplyLandscapeViewForAppsFullscreenOverride()
+                || shouldApplyUserFullscreenOverride()
+                || isSystemOverrideToFullscreenEnabled()
                 || shouldIgnoreActivitySizeRestrictionsForDisplay();
     }
 
@@ -239,8 +241,21 @@ class AppCompatAspectRatioOverrides {
      * Whether to ignore fixed orientation, aspect ratio, and resizability of the activity.
      */
     boolean hasFullscreenOverride(@NonNull DisplayContent dc) {
-        return shouldApplyUserFullscreenOverride() || isSystemOverrideToFullscreenEnabled(dc)
+        return shouldApplyLandscapeViewForAppsFullscreenOverride()
+                || shouldApplyUserFullscreenOverride()
+                || isSystemOverrideToFullscreenEnabled(dc)
                 || shouldIgnoreActivitySizeRestrictionsForDisplay();
+    }
+
+    boolean shouldApplyLandscapeViewForAppsFullscreenOverride() {
+        if (!mActivityRecord.mAtmService.isLandscapeViewForAppsEnabled(
+                mActivityRecord.packageName, mActivityRecord.mUserId)
+                || mActivityRecord.mDisplayContent == null
+                || !mActivityRecord.mDisplayContent.getIgnoreOrientationRequest()
+                || AppCompatCameraPolicy.shouldCameraCompatControlOrientation(mActivityRecord)) {
+            return false;
+        }
+        return ActivityInfo.isFixedOrientationPortrait(mActivityRecord.getOverrideOrientation());
     }
 
     boolean shouldIgnoreActivitySizeRestrictionsForDisplay() {

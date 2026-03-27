@@ -27,6 +27,7 @@ import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERR
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
 import static org.junit.Assert.assertEquals;
@@ -112,6 +113,18 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
             robot.activity().setGetUserMinAspectRatioOverrideCode(USER_MIN_ASPECT_RATIO_FULLSCREEN);
 
             robot.checkShouldApplyUserFullscreenOverride(/* expected */ true);
+        });
+    }
+
+    @Test
+    public void testHasFullscreenOverride_landscapeViewForAppsEnabled_returnsTrue() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponent();
+            robot.activity().setIgnoreOrientationRequest(/* enabled */ true);
+            doReturn(true).when(robot.activity().top().mAtmService).isLandscapeViewForAppsEnabled(
+                    robot.activity().top().packageName, robot.activity().top().mUserId);
+
+            robot.checkHasFullscreenOverride(/* expected */ true);
         });
     }
 
