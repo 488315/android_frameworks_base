@@ -256,7 +256,8 @@ class AppCompatAspectRatioOverrides {
                 || AppCompatCameraPolicy.shouldCameraCompatControlOrientation(mActivityRecord)) {
             return false;
         }
-        return isPortraitCompatOrientation(mActivityRecord.getOverrideOrientation())
+        return mActivityRecord.info.hasFixedAspectRatio()
+                || isPortraitCompatOrientation(mActivityRecord.getOverrideOrientation())
                 || mActivityRecord.getRequestedConfigurationOrientation()
                         == Configuration.ORIENTATION_PORTRAIT;
     }
