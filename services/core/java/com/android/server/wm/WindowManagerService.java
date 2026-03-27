@@ -606,6 +606,7 @@ public class WindowManagerService extends IWindowManager.Stub
     WindowManagerPolicy mPolicy;
 
     TspStateController mTspStateController;
+    DisplayQualityController mDisplayQualityController;
 
     final WindowManagerFlags mFlags;
 
@@ -1536,6 +1537,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 new ConfigurationChangeSettingInternalImpl());
 
         mTspStateController = new TspStateController(mContext);
+        mDisplayQualityController = new DisplayQualityController(mContext);
     }
 
     boolean isMagnifyImeEnabled() {
@@ -6058,6 +6060,7 @@ public class WindowManagerService extends IWindowManager.Stub
             newFocusedWindow.reportFocusChangedSerialized(true);
             notifyFocusChanged(newTarget.getWindowToken());
             mTspStateController.updateWindowPolicy(newFocusedWindow);
+            mDisplayQualityController.updateWindowPolicy(newFocusedWindow);
         }
 
         WindowState lastFocusedWindow = lastTarget != null ? lastTarget.getWindowState() : null;
