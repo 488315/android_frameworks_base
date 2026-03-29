@@ -21,6 +21,8 @@ import android.util.Log;
 import android.util.Pair;
 import android.util.StatsEvent;
 
+import androidx.annotation.Nullable;
+
 import com.android.internal.util.ConcurrentUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.systemui.dagger.SysUISingleton;
@@ -42,11 +44,11 @@ public final class DataLogger {
     private final Queue<Pair<SensorData[], Integer>> mDataQueue = new LinkedList<>();
     private final StatsManager.StatsPullAtomCallback mStatsPullAtomCallback =
             new StatsPullAtomCallbackImpl();
-    private final StatsManager mStatsManager;
+    @Nullable private final StatsManager mStatsManager;
     private long mLastPullTimeNanos;
 
     @Inject
-    public DataLogger(StatsManager statsManager) {
+    public DataLogger(@Nullable StatsManager statsManager) {
         mStatsManager = statsManager;
     }
 
@@ -70,6 +72,9 @@ public final class DataLogger {
     }
 
     public void registerPullAtomCallback() {
+        if (mStatsManager == null) {
+            return;
+        }
         mStatsManager.setPullAtomCallback(
                 STATS_ATOM_ID,
                 null,
@@ -79,6 +84,9 @@ public final class DataLogger {
     }
 
     public void unregisterPullAtomCallback() {
+        if (mStatsManager == null) {
+            return;
+        }
         mStatsManager.clearPullAtomCallback(STATS_ATOM_ID);
     }
 
@@ -117,6 +125,14 @@ public final class DataLogger {
                 return StatsManager.PULL_SKIP;
             }
 
+            int sampleCount = 0;
+            while (sampleCount < sensorDataArray.length && sensorDataArray[sampleCount] != null) {
+                sampleCount++;
+            }
+            if (sampleCount == 0) {
+                return StatsManager.PULL_SKIP;
+            }
+
             AutorotateProto.DeviceRotatedSensorData autorotateProto =
                     new AutorotateProto.DeviceRotatedSensorData();
             AutorotateProto.DeviceRotatedSensorHeader header =
@@ -125,8 +141,8 @@ public final class DataLogger {
             autorotateProto.header = header;
 
             AutorotateProto.DeviceRotatedSensorSample[] samples =
-                    new AutorotateProto.DeviceRotatedSensorSample[sensorDataArray.length];
-            for (int i = 0; i < sensorDataArray.length; i++) {
+                    new AutorotateProto.DeviceRotatedSensorSample[sampleCount];
+            for (int i = 0; i < sampleCount; i++) {
                 SensorData sensorData = sensorDataArray[i];
                 AutorotateProto.DeviceRotatedSensorSample sample =
                         new AutorotateProto.DeviceRotatedSensorSample();
