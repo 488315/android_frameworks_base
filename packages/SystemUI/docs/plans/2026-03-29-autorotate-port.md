@@ -65,23 +65,25 @@ git add packages/SystemUI/src/com/google/android/systemui/autorotate/
 git commit -m "SystemUI: add Google autorotate logging package"
 ```
 
-### Task 2: Port the autorotate nanoproto classes
+### Task 2: Port the autorotate proto source
 
 **Files:**
-- Create: `packages/SystemUI/src/com/google/android/systemui/autorotate/proto/nano/AutorotateProto.java`
+- Create: `packages/SystemUI/src/com/google/android/systemui/autorotate/proto/AutorotateProto.proto`
 
-**Step 1: Combine the split OTA proto classes**
+**Step 1: Reconstruct the schema from the split OTA proto classes**
 
 - Read the three OTA files:
   - `AutorotateProto$DeviceRotatedSensorData.java`
   - `AutorotateProto$DeviceRotatedSensorHeader.java`
   - `AutorotateProto$DeviceRotatedSensorSample.java`
-- Rebuild them as one outer `AutorotateProto` container with nested static classes.
+- Rebuild them as one `proto2` source with `java_package` set to
+  `com.google.android.systemui.autorotate.proto.nano` and `java_outer_classname` set to
+  `AutorotateProto`.
 
-**Step 2: Keep the generated logic intact**
+**Step 2: Keep the generated shape intact**
 
-- Remove only the license-less/decompiler artifacts.
-- Preserve message fields, serialization methods, and `_emptyArray` behavior.
+- Preserve the same message fields and numeric tags.
+- Express the constrained `sensorType` values as a proto enum instead of checked-in generated Java.
 
 **Step 3: Verify structure**
 
@@ -90,20 +92,24 @@ Run:
 ```bash
 cd /home/kjones/android/lineage/frameworks/base/.worktrees/autorotate-port
 git diff --check
-rg -n "public final class AutorotateProto\\$|JADX" \
-    packages/SystemUI/src/com/google/android/systemui/autorotate/proto/nano
+rg -n "JADX|public final class AutorotateProto\\$" \
+    packages/SystemUI/src/com/google/android/systemui/autorotate/proto
+test ! -e packages/SystemUI/src/com/google/android/systemui/autorotate/proto/nano/AutorotateProto.java
 ```
 
 Expected:
 - `git diff --check` prints nothing
 - `rg` finds no matches
+- the checked-in generated Java file is absent
 
 **Step 4: Commit**
 
 ```bash
 cd /home/kjones/android/lineage/frameworks/base/.worktrees/autorotate-port
-git add packages/SystemUI/src/com/google/android/systemui/autorotate/proto/nano/AutorotateProto.java
-git commit -m "SystemUI: add Google autorotate nanoproto classes"
+git add packages/SystemUI/src/com/google/android/systemui/autorotate/proto/AutorotateProto.proto \
+        packages/SystemUI/docs/plans/2026-03-29-autorotate-port-design.md \
+        packages/SystemUI/docs/plans/2026-03-29-autorotate-port.md
+git commit -m "SystemUI: add Google autorotate proto source"
 ```
 
 ### Task 3: Wire autorotate into startup
