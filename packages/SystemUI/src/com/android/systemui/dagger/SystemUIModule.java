@@ -199,12 +199,13 @@ import com.android.systemui.wallet.dagger.WalletModule;
 import com.android.systemui.wmshell.BubblesManager;
 import com.android.wm.shell.bubbles.Bubbles;
 
+import com.google.android.systemui.autorotate.dagger.AutorotateModule;
+import com.google.android.systemui.keyguard.dagger.AmbientIndicationModule;
 import com.google.android.systemui.smartspace.BcSmartspaceDataProvider;
 import com.google.android.systemui.smartspace.DateSmartspaceDataProvider;
 import com.google.android.systemui.smartspace.KeyguardMediaViewController;
 import com.google.android.systemui.smartspace.KeyguardZenAlarmViewController;
 import com.google.android.systemui.smartspace.WeatherSmartspaceDataProvider;
-import com.google.android.systemui.keyguard.dagger.AmbientIndicationModule;
 import com.google.android.systemui.smartspace.dagger.SmartspaceGoogleModule;
 import com.google.android.systemui.smartspace.dagger.SmartspaceStartableModule;
 
@@ -311,6 +312,7 @@ import javax.inject.Named;
         SettingsUtilModule.class,
         SmartRepliesInflationModule.class,
         SmartspaceModule.class,
+        AutorotateModule.class,
         AmbientIndicationModule.class,
         SmartspaceStartableModule.class,
         SmartspaceGoogleModule.class,

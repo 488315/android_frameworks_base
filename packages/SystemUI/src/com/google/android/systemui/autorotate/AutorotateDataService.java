@@ -30,20 +30,30 @@ import androidx.annotation.NonNull;
 
 import com.android.internal.util.LatencyTracker;
 import com.android.systemui.broadcast.BroadcastDispatcher;
+import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.util.DeviceConfigProxy;
 import com.android.systemui.util.concurrency.DelayableExecutor;
 
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
+import javax.inject.Inject;
+
 /** Service that captures sensor data for autorotate logging. */
+@SysUISingleton
 public final class AutorotateDataService {
     private static final int SENSOR_CAPACITY = 600;
     private static final int SENSOR_TYPE_ROTATION = 27;
     private static final int SENSOR_TYPE_DEBUG = 65548;
     private static final int SENSOR_TYPE_PREINDICATION = 65553;
     private static final long SENSOR_READY_DELAY_MILLIS = 2300L;
+    private static final String WINDOW_MANAGER_NAMESPACE = "window_manager";
+    private static final String LOG_RAW_SENSOR_DATA = "log_raw_sensor_data";
+    private static final String LOG_ROTATION_PREINDICATION = "log_rotation_preindication";
 
     private final BroadcastDispatcher mBroadcastDispatcher;
+    private final DeviceConfigProxy mDeviceConfig;
     private final DeviceConfig.OnPropertiesChangedListener mDeviceConfigListener;
     private Sensor mDebugSensor;
     private int mLastPreIndication = -1;
@@ -58,15 +68,19 @@ public final class AutorotateDataService {
     private final DataLogger mSensorDataLogger;
     private final SensorListener mSensorListener;
     private final SensorManager mSensorManager;
+    private boolean mStarted;
     private boolean mServiceRunning;
 
+    @Inject
     public AutorotateDataService(
             @NonNull BroadcastDispatcher broadcastDispatcher,
-            @NonNull DelayableExecutor mainExecutor,
+            @NonNull DeviceConfigProxy deviceConfig,
+            @Main @NonNull DelayableExecutor mainExecutor,
             @NonNull LatencyTracker latencyTracker,
             @NonNull SensorManager sensorManager,
             @NonNull DataLogger sensorDataLogger) {
         mBroadcastDispatcher = broadcastDispatcher;
+        mDeviceConfig = deviceConfig;
         mMainExecutor = mainExecutor;
         mLatencyTracker = latencyTracker;
         mSensorManager = sensorManager;
@@ -91,8 +105,8 @@ public final class AutorotateDataService {
                     @Override
                     public void onPropertiesChanged(DeviceConfig.Properties properties) {
                         Set<String> keyset = properties.getKeyset();
-                        if (keyset.contains("log_raw_sensor_data")
-                                || keyset.contains("log_rotation_preindication")) {
+                        if (keyset.contains(LOG_RAW_SENSOR_DATA)
+                                || keyset.contains(LOG_ROTATION_PREINDICATION)) {
                             readFlagsToControlSensorLogging();
                         }
                     }
@@ -100,13 +114,22 @@ public final class AutorotateDataService {
         mSensorListener = new SensorListener();
     }
 
+    public void start() {
+        if (mStarted) {
+            return;
+        }
+        mStarted = true;
+        readFlagsToControlSensorLogging();
+        mDeviceConfig.addOnPropertiesChangedListener(
+                WINDOW_MANAGER_NAMESPACE, mMainExecutor, mDeviceConfigListener);
+    }
+
     public void readFlagsToControlSensorLogging() {
         mRawSensorLoggingEnabled =
-                DeviceConfig.getBoolean(
-                        "window_manager", "log_raw_sensor_data", false);
+                mDeviceConfig.getBoolean(WINDOW_MANAGER_NAMESPACE, LOG_RAW_SENSOR_DATA, false);
         mRotationPreindicationEnabled =
-                DeviceConfig.getBoolean(
-                        "window_manager", "log_rotation_preindication", false);
+                mDeviceConfig.getBoolean(
+                        WINDOW_MANAGER_NAMESPACE, LOG_ROTATION_PREINDICATION, false);
 
         if (!mRawSensorLoggingEnabled && !mRotationPreindicationEnabled) {
             if (mServiceRunning) {
@@ -153,11 +176,6 @@ public final class AutorotateDataService {
             mSensorManager.registerListener(
                     mSensorListener, mPreindicationSensor, SensorManager.SENSOR_DELAY_GAME);
         }
-    }
-
-    @NonNull
-    public DeviceConfig.OnPropertiesChangedListener getDeviceConfigListener() {
-        return mDeviceConfigListener;
     }
 
     private final class SensorDataReadyRunnable implements Runnable {
