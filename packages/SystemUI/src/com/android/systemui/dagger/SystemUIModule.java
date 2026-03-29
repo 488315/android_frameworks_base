@@ -205,6 +205,7 @@ import com.google.android.systemui.smartspace.DateSmartspaceDataProvider;
 import com.google.android.systemui.smartspace.KeyguardMediaViewController;
 import com.google.android.systemui.smartspace.KeyguardZenAlarmViewController;
 import com.google.android.systemui.smartspace.WeatherSmartspaceDataProvider;
+import com.google.android.systemui.keyguard.dagger.AmbientIndicationModule;
 import com.google.android.systemui.smartspace.dagger.SmartspaceGoogleModule;
 import com.google.android.systemui.smartspace.dagger.SmartspaceStartableModule;
 
@@ -311,6 +312,7 @@ import javax.inject.Named;
         SettingsUtilModule.class,
         SmartRepliesInflationModule.class,
         SmartspaceModule.class,
+        AmbientIndicationModule.class,
         SmartspaceStartableModule.class,
         SmartspaceGoogleModule.class,
         StatusBarEventsModule.class,
