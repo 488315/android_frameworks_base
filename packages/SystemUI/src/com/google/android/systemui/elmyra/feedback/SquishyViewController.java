@@ -28,6 +28,8 @@ import com.google.android.systemui.elmyra.sensors.GestureSensor.DetectionPropert
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.inject.Inject;
+
 /** Animates the navigation bar buttons with a squishy translation effect. */
 public final class SquishyViewController implements FeedbackEffect {
 
@@ -43,6 +45,7 @@ public final class SquishyViewController implements FeedbackEffect {
     public int mScreenRotation;
     public float mSquishTranslationMax;
 
+    @Inject
     public SquishyViewController() {
         mAnimatorSet = null;
         mLastPressure = 0.0f;

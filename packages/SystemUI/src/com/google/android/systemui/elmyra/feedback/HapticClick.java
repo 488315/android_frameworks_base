@@ -23,9 +23,14 @@ import android.os.Vibrator;
 import com.google.android.systemui.elmyra.sensors.GestureSensor.DetectionProperties;
 
 import java.util.Optional;
+import java.util.concurrent.Executor;
+
+import javax.inject.Inject;
 
 /** Sends haptic feedback for the squeeze gesture. */
 public final class HapticClick implements FeedbackEffect {
+
+    private final Executor mBgExecutor;
 
     public static final VibrationAttributes TOUCH_VIBRATION_ATTRIBUTES =
             new VibrationAttributes.Builder().setUsage(34).build();
@@ -35,14 +40,22 @@ public final class HapticClick implements FeedbackEffect {
     public VibrationEffect mResolveVibrationEffect;
     public Optional<Vibrator> mVibratorOptional;
 
+    @Inject
+    public HapticClick(Executor bgExecutor) {
+        mBgExecutor = bgExecutor;
+    }
+
     @Override
     public void onProgress(float progress, int stage) {
         Optional<Vibrator> vibratorOptional = mVibratorOptional;
         if (vibratorOptional != null && mLastGestureStage != 2 && stage == 2) {
             vibratorOptional.ifPresent(
                     vibrator ->
-                            vibrator.vibrate(
-                                    mProgressVibrationEffect, TOUCH_VIBRATION_ATTRIBUTES));
+                            mBgExecutor.execute(
+                                    () ->
+                                            vibrator.vibrate(
+                                                    mProgressVibrationEffect,
+                                                    TOUCH_VIBRATION_ATTRIBUTES)));
         }
         mLastGestureStage = stage;
     }
@@ -57,8 +70,11 @@ public final class HapticClick implements FeedbackEffect {
             if (vibratorOptional != null) {
                 vibratorOptional.ifPresent(
                         vibrator ->
-                                vibrator.vibrate(
-                                        mResolveVibrationEffect, TOUCH_VIBRATION_ATTRIBUTES));
+                                mBgExecutor.execute(
+                                        () ->
+                                                vibrator.vibrate(
+                                                        mResolveVibrationEffect,
+                                                        TOUCH_VIBRATION_ATTRIBUTES)));
             }
         }
     }
