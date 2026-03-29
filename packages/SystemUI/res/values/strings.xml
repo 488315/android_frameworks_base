@@ -4584,4 +4584,9 @@
 
     <!-- Description for the Ambient Cue accessibility action label for expanding. [CHAR LIMIT=NONE] -->
     <string name="ambient_cue_expand_action">expand</string>
+
+    <string name="accessibility_now_playing_like_icon">Remove from favorites</string>
+    <string name="accessibility_now_playing_play_icon">Play on Default Music Player</string>
+    <string name="accessibility_now_playing_unlike_icon">Add to favorites</string>
+    <string name="now_playing_recognition_label">Now Playing recognition</string>
 </resources>
