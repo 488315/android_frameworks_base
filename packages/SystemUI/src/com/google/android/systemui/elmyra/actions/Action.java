@@ -53,9 +53,6 @@ public abstract class Action {
     public final void notifyListener() {
         if (mListener == null) return;
         mHandler.execute(() -> mListener.onActionChanged(this));
-        if (!isAvailable()) {
-            mHandler.execute(() -> mListener.onActionChanged(this));
-        }
     }
 
     public void onProgress(float progress, int stage) {}

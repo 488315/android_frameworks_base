@@ -21,8 +21,11 @@ public interface GestureSensor {
 
     /** Properties associated with a single gesture detection event. */
     final class DetectionProperties {
+        /** Unique identifier for the action that triggered detection. */
         public long mActionId;
+        /** Whether the haptic feedback was consumed by the sensor layer. */
         public boolean mHapticConsumed;
+        /** Whether the AP was suspended (host in low-power state) during detection. */
         public boolean mHostSuspended;
     }
 
