@@ -73,10 +73,9 @@ The port will land in these phases:
    `src/com/google/android/systemui/autorotate/`, adding the 2026 AOSP license header, removing
    JADX comments, deleting R8 artifacts, and reconstructing the synthetic lambda as a normal
    `Runnable`.
-2. Port the autorotate nanoproto classes into
-   `src/com/google/android/systemui/autorotate/proto/nano/` as one outer `AutorotateProto`
-   container with nested `DeviceRotatedSensorData`, `DeviceRotatedSensorHeader`, and
-   `DeviceRotatedSensorSample` classes.
+2. Port the autorotate proto source into
+   `src/com/google/android/systemui/autorotate/proto/AutorotateProto.proto`, relying on
+   SystemUI's existing nano protobuf generation rather than checking in generated Java.
 3. Wire startup through a small Google-side `CoreStartable` plus Dagger bindings, following the
    same pattern already used in the tree for other Google startables.
 4. Run narrow verification first (`git diff --check`, structural greps), then a broader
@@ -88,6 +87,7 @@ The port will land in these phases:
 - All `/* JADX INFO */` and `/* JADX WARN */` comments are removed.
 - `$$ExternalSyntheticLambda*.java` files are not copied; their behavior is reconstructed inline.
 - `java.lang.invoke.VarHandle.storeStoreFence()` calls are removed.
+- Generated proto Java is not checked in when a source `.proto` can express the same schema.
 - Public fields created by decompilation are tightened to private/final where the translated code
   naturally allows it.
 - Logging and stats atom behavior stay functionally aligned with the OTA unless a compile-time API
