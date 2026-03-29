@@ -23,6 +23,7 @@ import android.util.StatsEvent;
 
 import com.android.internal.util.ConcurrentUtils;
 import com.android.internal.util.FrameworkStatsLog;
+import com.android.systemui.dagger.SysUISingleton;
 import com.google.android.systemui.autorotate.proto.nano.AutorotateProto;
 import com.google.protobuf.nano.MessageNano;
 
@@ -30,7 +31,10 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 
+import javax.inject.Inject;
+
 /** Stats logger for autorotate sensor snapshots. */
+@SysUISingleton
 public final class DataLogger {
     private static final String TAG = "Autorotate-DataLogger";
     private static final long SENSOR_DATA_STALE_TIMEOUT_NANOS = 5_000_000_000L;
@@ -41,6 +45,7 @@ public final class DataLogger {
     private final StatsManager mStatsManager;
     private long mLastPullTimeNanos;
 
+    @Inject
     public DataLogger(StatsManager statsManager) {
         mStatsManager = statsManager;
     }
