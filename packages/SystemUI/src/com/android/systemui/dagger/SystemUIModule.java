@@ -41,7 +41,6 @@ import com.android.systemui.SystemUISecondaryUserService;
 import com.android.systemui.activity.ActivityManagerModule;
 import com.android.systemui.ambient.dagger.AmbientModule;
 import com.android.systemui.appops.dagger.AppOpsModule;
-import com.android.systemui.assist.AssistModule;
 import com.android.systemui.authentication.AuthenticationModule;
 import com.android.systemui.biometrics.FingerprintInteractiveToAuthProvider;
 import com.android.systemui.biometrics.FingerprintReEnrollNotification;
@@ -244,7 +243,7 @@ import javax.inject.Named;
         AppOpsModule.class,
         AirplaneModeDataLayerModule.class,
         AirplaneModeSharedModule.class,
-        AssistModule.class,
+        com.google.android.systemui.assist.GoogleAssistModule.class,
         AuthenticationModule.class,
         AvControlsChipModule.class,
         BiometricsModule.class,
