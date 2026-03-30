@@ -17,21 +17,18 @@
 package com.google.android.systemui.assist.uihints;
 
 import android.content.Context;
-import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 
 import com.android.internal.logging.MetricsLogger;
 import com.android.systemui.assist.AssistLogger;
+import com.android.systemui.assist.AssistManager;
 import com.android.systemui.assist.ui.DefaultUiController;
 import com.android.systemui.navigationbar.NavigationBarControllerImpl;
+import com.android.systemui.res.R;
 import com.android.systemui.topwindoweffects.data.repository.SqueezeEffectRepositoryImpl;
-import com.android.wm.shell.R;
 
 import dagger.Lazy;
-
-import java.util.Optional;
 
 import javax.inject.Inject;
 
@@ -40,11 +37,12 @@ public final class GoogleDefaultUiController extends DefaultUiController {
 
     @Inject
     public GoogleDefaultUiController(Context context, AssistLogger assistLogger,
-            WindowManager windowManager, MetricsLogger metricsLogger, Lazy<?> assistManagerLazy,
+            WindowManager windowManager, MetricsLogger metricsLogger,
+            Lazy<AssistManager> assistManagerLazy,
             NavigationBarControllerImpl navigationBarController,
             SqueezeEffectRepositoryImpl squeezeEffectRepositoryImpl) {
-        super(context, assistLogger, windowManager, metricsLogger, (Lazy) assistManagerLazy,
-                navigationBarController, Optional.of(squeezeEffectRepositoryImpl));
+        super(context, assistLogger, windowManager, metricsLogger, assistManagerLazy,
+                navigationBarController);
 
         AssistantInvocationLightsView replacement = new AssistantInvocationLightsView(context);
         replacement.setId(R.id.invocation_lights);

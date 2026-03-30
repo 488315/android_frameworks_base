@@ -39,7 +39,7 @@ import com.android.systemui.Dependency;
 import com.android.systemui.LauncherProxyService;
 import com.android.systemui.navigationbar.views.buttons.ButtonInterface;
 import com.android.systemui.navigationbar.views.buttons.KeyButtonView;
-import com.android.wm.shell.R;
+import com.android.systemui.res.R;
 import com.google.android.systemui.elmyra.feedback.FeedbackEffect;
 import com.google.android.systemui.elmyra.sensors.GestureSensor.DetectionProperties;
 

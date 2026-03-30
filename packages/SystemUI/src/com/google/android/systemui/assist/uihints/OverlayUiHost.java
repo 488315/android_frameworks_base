@@ -21,7 +21,7 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 
-import com.android.wm.shell.R;
+import com.android.systemui.res.R;
 
 import javax.inject.Inject;
 
