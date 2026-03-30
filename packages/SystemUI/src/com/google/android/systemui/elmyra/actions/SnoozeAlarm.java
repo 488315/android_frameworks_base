@@ -27,7 +27,6 @@ import java.util.concurrent.Executor;
 public final class SnoozeAlarm extends DeskClockAction {
 
     @Inject
-    @Inject
     public SnoozeAlarm(Context context, Executor executor) {
         super(context, executor);
     }

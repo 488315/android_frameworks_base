@@ -22,7 +22,6 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Binder;
 import android.os.IBinder;
-import android.os.NoSuchElementException;
 import android.os.RemoteException;
 import android.util.Log;
 
@@ -36,6 +35,7 @@ import com.google.android.systemui.elmyra.feedback.FeedbackEffect;
 import com.google.android.systemui.elmyra.sensors.GestureSensor.DetectionProperties;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.concurrent.Executor;
 
 /** Base class for actions backed by the Elmyra service binder interface. */

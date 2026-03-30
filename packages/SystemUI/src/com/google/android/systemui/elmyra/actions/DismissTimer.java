@@ -27,7 +27,6 @@ import java.util.concurrent.Executor;
 public final class DismissTimer extends DeskClockAction {
 
     @Inject
-    @Inject
     public DismissTimer(Context context, Executor executor) {
         super(context, executor);
     }
