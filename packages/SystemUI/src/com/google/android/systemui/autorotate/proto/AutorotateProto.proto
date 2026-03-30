@@ -18,7 +18,7 @@ syntax = "proto2";
 
 package AutorotateProto;
 
-option java_package = "com.google.android.systemui.autorotate.proto.nano";
+option java_package = "com.google.android.systemui.autorotate.proto";
 option java_outer_classname = "AutorotateProto";
 
 message DeviceRotatedSensorHeader {
