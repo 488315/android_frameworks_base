@@ -35,7 +35,7 @@ import com.android.systemui.navigationbar.NavigationBarController;
 import com.android.systemui.navigationbar.NavigationBarControllerImpl;
 import com.android.systemui.navigationbar.views.NavigationBar;
 import com.android.systemui.navigationbar.views.NavigationBarTransitions;
-import com.android.wm.shell.R;
+import com.android.systemui.res.R;
 
 import java.util.ArrayList;
 

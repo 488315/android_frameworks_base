@@ -24,7 +24,7 @@ import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.TextView;
 
-import com.android.wm.shell.R;
+import com.android.systemui.res.R;
 
 /** Prompt text shown above the assistant overlay. */
 public class PromptView extends TextView {

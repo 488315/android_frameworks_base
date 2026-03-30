@@ -27,9 +27,9 @@ import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 
+import com.android.systemui.res.R;
 import com.google.android.systemui.elmyra.feedback.FeedbackEffect;
 import com.google.android.systemui.elmyra.sensors.GestureSensor.DetectionProperties;
-import com.android.wm.shell.R;
 
 import java.util.ArrayList;
 
