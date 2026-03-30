@@ -16,8 +16,8 @@
 
 package com.google.android.systemui.elmyra.actions;
 
-import android.app.ActivityNotFoundException;
 import android.app.ActivityOptions;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
