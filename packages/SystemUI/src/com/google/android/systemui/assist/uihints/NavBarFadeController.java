@@ -20,11 +20,14 @@ import android.animation.ObjectAnimator;
 import android.os.Handler;
 import android.view.View;
 
+import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.navigationbar.views.NavigationBarView;
 
 import javax.inject.Inject;
 
 /** Controls visibility of the navigation bar during NGA sessions. */
+@SysUISingleton
 public final class NavBarFadeController {
     public final Handler handler;
     public final NavBarFader navBarFader;
@@ -33,7 +36,7 @@ public final class NavBarFadeController {
     public boolean systemVisible;
 
     @Inject
-    public NavBarFadeController(NavBarFader navBarFader, Handler handler) {
+    public NavBarFadeController(NavBarFader navBarFader, @Main Handler handler) {
         this.navBarFader = navBarFader;
         this.handler = handler;
         onTimeout = this::handleTimeout;

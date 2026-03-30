@@ -31,6 +31,8 @@ import android.provider.Settings;
 import android.util.Log;
 
 import com.android.internal.app.AssistUtils;
+import com.android.systemui.dagger.qualifiers.Background;
+import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.util.Assert;
 
 import java.util.ArrayList;
@@ -98,8 +100,9 @@ public final class OpaEnabledReceiver {
     }
 
     @Inject
-    public OpaEnabledReceiver(Context context, Executor fgExecutor, Executor bgExecutor,
-            Handler bgHandler, OpaEnabledSettings opaEnabledSettings) {
+    public OpaEnabledReceiver(Context context, @Main Executor fgExecutor,
+            @Background Executor bgExecutor,
+            @Background Handler bgHandler, OpaEnabledSettings opaEnabledSettings) {
         mContext = context;
         mContentResolver = context.getContentResolver();
         mContentObserver = new AssistantContentObserver(context);

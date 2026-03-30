@@ -26,6 +26,8 @@ import com.android.systemui.assist.AssistManager;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.shared.system.QuickStepContract;
 
+import dagger.Lazy;
+
 import javax.inject.Inject;
 
 /** Handles taps inside the assist overlay. */
@@ -35,10 +37,11 @@ public final class TouchInsideHandler implements View.OnClickListener, View.OnTo
     public boolean mInGesturalMode;
 
     @Inject
-    public TouchInsideHandler(AssistManager assistManager, NavigationModeController navigationModeController,
+    public TouchInsideHandler(Lazy<AssistManager> assistManager,
+            NavigationModeController navigationModeController,
             AssistLogger assistLogger) {
         mAssistLogger = assistLogger;
-        mFallback = assistManager::hideAssist;
+        mFallback = () -> assistManager.get().hideAssist();
         mInGesturalMode = QuickStepContract.isGesturalMode(
                 navigationModeController.addListener(mode -> mInGesturalMode =
                         QuickStepContract.isGesturalMode(mode)));
