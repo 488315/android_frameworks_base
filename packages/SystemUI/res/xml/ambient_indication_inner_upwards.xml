@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <Constraint
-        android:id="@id/ambient_indication_info_container"
+        android:id="@+id/ambient_indication_info_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
@@ -13,7 +13,7 @@
         app:layout_constraintStart_toStartOf="parent" />
 
     <Constraint
-        android:id="@id/docked_top_icon"
+        android:id="@+id/docked_top_icon"
         android:layout_width="@dimen/dock_logo_min_size"
         android:layout_height="@dimen/dock_logo_min_size"
         android:layout_gravity="center|top"
