@@ -15,7 +15,6 @@ import com.android.systemui.res.R
 import com.google.android.systemui.ambientmusic.AmbientIndicationContainer
 import com.google.android.systemui.keyguard.ui.viewmodel.KeyguardAmbientIndicationViewModel
 import kotlinx.coroutines.DisposableHandle
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 
 object KeyguardAmbientIndicationAreaViewBinder {
@@ -70,13 +69,13 @@ object KeyguardAmbientIndicationAreaViewBinder {
                 }
 
                 launch("$TAG#reverseCharging") {
-                    viewModel.reverseChargingMessage.distinctUntilChanged().collect {
+                    viewModel.reverseChargingMessage.collect {
                         ambientIndicationArea.setReverseChargingMessage(it)
                     }
                 }
 
                 launch("$TAG#wirelessCharging") {
-                    viewModel.wirelessChargingMessage.distinctUntilChanged().collect {
+                    viewModel.wirelessChargingMessage.collect {
                         ambientIndicationArea.setWirelessChargingMessage(it)
                     }
                 }

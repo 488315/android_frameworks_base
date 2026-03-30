@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.ImageDecoder;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
@@ -322,7 +323,10 @@ public class AmbientIndicationContainer extends AutoReinflateContainer
                 : getResources().getDimensionPixelSize(R.dimen.ambient_indication_icon_size);
         Drawable artwork =
                 mImageLoader.loadDrawableSync(
-                        new ImageLoader.Uri(expandedIndicationData.albumArtUri), width, height);
+                        new ImageLoader.Uri(expandedIndicationData.albumArtUri),
+                        width,
+                        height,
+                        ImageDecoder.ALLOCATOR_DEFAULT);
         if (artwork != null) {
             AmbientIndicationArtworkHelper.ArtworkResult result =
                     new AmbientIndicationArtworkHelper.ArtworkResult();
@@ -370,7 +374,7 @@ public class AmbientIndicationContainer extends AutoReinflateContainer
 
     private void wakeUpIfDozing() {
         if (mPowerInteractor != null) {
-            mPowerInteractor.wakeUpIfDozing(4, "AMBIENT_MUSIC_CLICK");
+            mPowerInteractor.wakeUpIfDozing("AMBIENT_MUSIC_CLICK", 4);
         }
     }
 

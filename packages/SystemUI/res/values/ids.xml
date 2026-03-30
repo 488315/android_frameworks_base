@@ -216,6 +216,25 @@
 
     <!-- IDs for use in the keyguard/lockscreen scene -->
     <item type="id" name="accessibility_actions_view" />
+    <item type="id" name="ambient_indication" />
+    <item type="id" name="ambient_indication_info_container" />
+    <item type="id" name="ambient_indication_wrapper_container" />
+    <item type="id" name="ambient_indication_container_background" />
+    <item type="id" name="ambient_indication_extended_container" />
+    <item type="id" name="ambient_indication_collapsed_container" />
+    <item type="id" name="ambient_indication_icon" />
+    <item type="id" name="ambient_indication_text_container" />
+    <item type="id" name="text_set_real" />
+    <item type="id" name="ambient_indication_text" />
+    <item type="id" name="ambient_indication_text_extended" />
+    <item type="id" name="text_set_temp" />
+    <item type="id" name="ambient_indication_text_temp" />
+    <item type="id" name="ambient_indication_text_extended_temp" />
+    <item type="id" name="ambient_indication_action_container" />
+    <item type="id" name="ambient_indication_like_container" />
+    <item type="id" name="ambient_indication_like_icon" />
+    <item type="id" name="ambient_indication_play_container" />
+    <item type="id" name="ambient_indication_play_icon" />
     <item type="id" name="ambient_indication_container" />
     <item type="id" name="aod_notification_icon_container" />
     <item type="id" name="aod_promoted_notification_frame" />
