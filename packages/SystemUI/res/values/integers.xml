@@ -48,4 +48,12 @@
     <integer name="max_notif_icons_on_lockscreen">3</integer>
     <!-- Maximum number of notification icons shown in the status bar (excluding overflow dot) -->
     <integer name="max_notif_static_icons">4</integer>
+
+    <!-- Google Elmyra snapshot logging configuration -->
+    <integer name="elmyra_snapshot_logger_gesture_size">10</integer>
+    <integer name="elmyra_snapshot_logger_incomplete_gesture_size">10</integer>
+    <integer name="elmyra_snapshot_gesture_delay_ms">100</integer>
+    <!-- Google Elmyra gesture controller timing -->
+    <integer name="elmyra_gesture_cooldown_time">450</integer>
+    <integer name="elmyra_false_prime_window">50</integer>
 </resources>

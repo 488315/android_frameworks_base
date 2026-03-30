@@ -46,10 +46,8 @@ public final class SetupWizard extends Gate {
     }
 
     private void updateSetupComplete() {
-        com.android.systemui.statusbar.policy.DeviceProvisionedControllerImpl impl =
-                (com.android.systemui.statusbar.policy.DeviceProvisionedControllerImpl)
-                        mProvisionedController;
-        boolean setupComplete = impl.deviceProvisioned.get() && impl.isCurrentUserSetup();
+        boolean setupComplete = mProvisionedController.isDeviceProvisioned()
+                && mProvisionedController.isCurrentUserSetup();
         if (setupComplete != mSetupComplete) {
             mSetupComplete = setupComplete;
             notifyListener();
@@ -66,25 +64,20 @@ public final class SetupWizard extends Gate {
 
     @Override
     public void onActivate() {
-        com.android.systemui.statusbar.policy.DeviceProvisionedControllerImpl impl =
-                (com.android.systemui.statusbar.policy.DeviceProvisionedControllerImpl)
-                        mProvisionedController;
-        mSetupComplete = impl.deviceProvisioned.get() && impl.isCurrentUserSetup();
-        impl.addCallback(mProvisionedListener);
+        mSetupComplete = mProvisionedController.isDeviceProvisioned()
+                && mProvisionedController.isCurrentUserSetup();
+        mProvisionedController.addCallback(mProvisionedListener);
     }
 
     @Override
     public void onDeactivate() {
-        ((com.android.systemui.statusbar.policy.DeviceProvisionedControllerImpl)
-                mProvisionedController).removeCallback(mProvisionedListener);
+        mProvisionedController.removeCallback(mProvisionedListener);
     }
 
     @Override
     public String toString() {
-        com.android.systemui.statusbar.policy.DeviceProvisionedControllerImpl impl =
-                (com.android.systemui.statusbar.policy.DeviceProvisionedControllerImpl)
-                        mProvisionedController;
-        return super.toString() + " [isDeviceProvisioned -> " + impl.deviceProvisioned.get()
-                + "; isCurrentUserSetup -> " + impl.isCurrentUserSetup() + "]";
+        return super.toString() + " [isDeviceProvisioned -> "
+                + mProvisionedController.isDeviceProvisioned()
+                + "; isCurrentUserSetup -> " + mProvisionedController.isCurrentUserSetup() + "]";
     }
 }

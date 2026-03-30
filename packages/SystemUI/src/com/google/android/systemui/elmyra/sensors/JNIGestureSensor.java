@@ -22,6 +22,7 @@ import android.util.Log;
 
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
+import com.android.systemui.res.R;
 import com.google.android.systemui.elmyra.SnapshotConfiguration;
 import com.google.android.systemui.elmyra.sensors.config.GestureConfiguration;
 import com.google.android.systemui.elmyra.sensors.config.SensorCalibration;
@@ -85,7 +86,7 @@ public class JNIGestureSensor implements GestureSensor {
         mContext = context;
         mController = new AssistGestureController(context, this, gestureConfiguration, null);
         mSensorStringType = context.getResources().getString(
-                com.android.wm.shell.R.string.elmyra_raw_sensor_string_type);
+                R.string.elmyra_raw_sensor_string_type);
         mGestureConfiguration = gestureConfiguration;
         mKeyguardUpdateMonitorCallback = new KeyguardCallback();
         gestureConfiguration.mListener = configuration -> updateConfiguration();
@@ -131,7 +132,7 @@ public class JNIGestureSensor implements GestureSensor {
     private static byte[] getChassisAsset(Context context) {
         try {
             return readAllBytes(context.getResources().openRawResource(
-                    com.android.wm.shell.R.raw.elmyra_chassis));
+                    R.raw.elmyra_chassis));
         } catch (android.content.res.Resources.NotFoundException | IOException e) {
             Log.e(TAG, "Could not load chassis resource", e);
             return null;

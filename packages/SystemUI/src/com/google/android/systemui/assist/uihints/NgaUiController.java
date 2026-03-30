@@ -41,8 +41,8 @@ import com.android.systemui.assist.AssistManager;
 import com.android.systemui.assist.AssistantSessionEvent;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
+import com.android.systemui.res.R;
 import com.android.systemui.topwindoweffects.data.repository.SqueezeEffectRepositoryImpl;
-import com.android.wm.shell.R;
 
 import dagger.Lazy;
 
@@ -381,6 +381,10 @@ public final class NgaUiController implements AssistManager.UiController,
             }
         });
         animator.start();
+    }
+
+    private boolean isGestureEffectEnabled() {
+        return false;
     }
 
     private void logInvocationProgressMetrics(float progress, int type,

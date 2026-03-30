@@ -18,6 +18,8 @@ package com.google.android.systemui.elmyra;
 
 import android.content.Context;
 
+import com.android.systemui.res.R;
+
 /** Snapshot logging limits and capture timing. */
 public final class SnapshotConfiguration {
 
@@ -28,12 +30,12 @@ public final class SnapshotConfiguration {
     public SnapshotConfiguration(Context context) {
         mCompleteGestures =
                 context.getResources().getInteger(
-                        com.android.wm.shell.R.integer.elmyra_snapshot_logger_gesture_size);
+                        R.integer.elmyra_snapshot_logger_gesture_size);
         mIncompleteGestures =
                 context.getResources().getInteger(
-                        com.android.wm.shell.R.integer.elmyra_snapshot_logger_incomplete_gesture_size);
+                        R.integer.elmyra_snapshot_logger_incomplete_gesture_size);
         mSnapshotDelayAfterGesture =
                 context.getResources().getInteger(
-                        com.android.wm.shell.R.integer.elmyra_snapshot_gesture_delay_ms);
+                        R.integer.elmyra_snapshot_gesture_delay_ms);
     }
 }

@@ -146,6 +146,16 @@ public class AssistManagerGoogle extends AssistManager implements AssistantPrese
                 mOpaEnabledReceiver.mIsLongPressHomeEnabled);
     }
 
+    /** Returns whether NGA is the active assistant. */
+    public boolean isNgaAssistant() {
+        return mNgaIsAssistant;
+    }
+
+    /** Returns the current navigation mode (used by Elmyra feedback effects). */
+    public int getNavigationMode() {
+        return mNavigationMode;
+    }
+
     @Override
     public void onAssistantPresenceChanged(boolean isGoogleAssistant, boolean isNgaAssistant) {
         mGoogleIsAssistant = isGoogleAssistant;

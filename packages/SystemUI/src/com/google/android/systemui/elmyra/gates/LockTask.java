@@ -40,13 +40,13 @@ public final class LockTask extends Gate {
 
     @Override
     public void onActivate() {
-        com.android.systemui.shared.system.TaskStackChangeListeners.INSTANCE
+        com.android.systemui.shared.system.TaskStackChangeListeners.getInstance()
                 .registerTaskStackListener(mTaskStackListener);
     }
 
     @Override
     public void onDeactivate() {
-        com.android.systemui.shared.system.TaskStackChangeListeners.INSTANCE
+        com.android.systemui.shared.system.TaskStackChangeListeners.getInstance()
                 .unregisterTaskStackListener(mTaskStackListener);
     }
 }

@@ -23,6 +23,7 @@ import android.os.UserManager;
 
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
+import com.android.systemui.res.R;
 import com.android.systemui.shade.ShadeController;
 import com.google.android.systemui.elmyra.gates.Gate;
 import com.google.android.systemui.elmyra.gates.KeyguardDeferredSetup;
@@ -57,7 +58,7 @@ public final class SetupWizardAction extends Action {
         super(executor, null);
         mContext = context;
         mSettingsPackageName = context.getResources().getString(
-                com.android.wm.shell.R.string.settings_app_package_name);
+                R.string.elmyra_settings_app_package_name);
         mSettingsAction = settingsAction;
         mLaunchOpa = launchOpa;
         mShadeController = shadeController;

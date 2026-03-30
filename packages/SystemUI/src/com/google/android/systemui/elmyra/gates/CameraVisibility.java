@@ -16,6 +16,8 @@
 
 package com.google.android.systemui.elmyra.gates;
 
+import com.android.systemui.res.R;
+
 import java.util.Set;
 
 /** Gate that blocks when the camera app is on-screen. */
@@ -47,7 +49,7 @@ public final class CameraVisibility extends Gate {
         mKeyguardGate = keyguardVisibility;
         mPowerState = powerState;
         mCameraPackageName =
-                context.getResources().getString(com.android.wm.shell.R.string.google_camera_app_package_name);
+                context.getResources().getString(R.string.elmyra_camera_app_package_name);
         mUpdateExecutor = executor;
         mGateListener = new Gate.Listener() {
             @Override
