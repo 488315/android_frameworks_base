@@ -20,7 +20,6 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 
 import com.android.systemui.statusbar.policy.KeyguardStateController;
-import com.android.systemui.statusbar.policy.KeyguardStateControllerImpl;
 import com.google.android.systemui.elmyra.sensors.GestureSensor.DetectionProperties;
 
 /** Kicks user activity so the device stays awake while the gesture is active. */
@@ -36,7 +35,7 @@ public final class UserActivity implements FeedbackEffect {
         PowerManager powerManager;
         if (stage != mLastStage
                 && stage == 2
-                && !((KeyguardStateControllerImpl) mKeyguardStateController).mShowing
+                && !mKeyguardStateController.isShowing()
                 && (powerManager = mPowerManager) != null) {
             powerManager.userActivity(SystemClock.uptimeMillis(), 0, 0);
             mTriggerCount++;

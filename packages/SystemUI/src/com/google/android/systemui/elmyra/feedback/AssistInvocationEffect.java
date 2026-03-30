@@ -38,8 +38,8 @@ public final class AssistInvocationEffect implements FeedbackEffect {
 
     @Override
     public void onProgress(float progress, int stage) {
-        if (QuickStepContract.isGesturalMode(mAssistManager.mNavigationMode)) {
-            mAssistManager.onInvocationProgress(progress, 2);
+        if (QuickStepContract.isGesturalMode(mAssistManager.getNavigationMode())) {
+            mAssistManager.onInvocationProgress(2, progress);
         } else {
             mOpaHomeButton.onProgress(progress, stage);
         }
@@ -47,7 +47,7 @@ public final class AssistInvocationEffect implements FeedbackEffect {
 
     @Override
     public void onRelease() {
-        if (QuickStepContract.isGesturalMode(mAssistManager.mNavigationMode)) {
+        if (QuickStepContract.isGesturalMode(mAssistManager.getNavigationMode())) {
             mAssistManager.onInvocationProgress(0.0f, 2);
         } else {
             mOpaHomeButton.onRelease();
@@ -56,7 +56,7 @@ public final class AssistInvocationEffect implements FeedbackEffect {
 
     @Override
     public void onResolve(DetectionProperties detectionProperties) {
-        if (QuickStepContract.isGesturalMode(mAssistManager.mNavigationMode)) {
+        if (QuickStepContract.isGesturalMode(mAssistManager.getNavigationMode())) {
             mAssistManager.onInvocationProgress(1.0f, 2);
         } else {
             mOpaHomeButton.onResolve(detectionProperties);

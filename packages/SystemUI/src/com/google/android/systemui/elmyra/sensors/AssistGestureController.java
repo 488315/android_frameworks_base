@@ -30,6 +30,7 @@ import android.util.TypedValue;
 
 import com.android.internal.util.ConcurrentUtils;
 import com.android.systemui.Dumpable;
+import com.android.systemui.res.R;
 import com.google.android.systemui.elmyra.SnapshotConfiguration;
 import com.google.android.systemui.elmyra.SnapshotController;
 import com.google.android.systemui.elmyra.SnapshotLogger;
@@ -96,16 +97,16 @@ public final class AssistGestureController implements Dumpable {
         mIncompleteGestures =
                 new SnapshotLogger(
                         snapshotConfiguration != null ? snapshotConfiguration.mIncompleteGestures : 0);
-        resources.getValue(com.android.wm.shell.R.dimen.elmyra_progress_alpha, typedValue, true);
+        resources.getValue(R.dimen.elmyra_progress_alpha, typedValue, true);
         mProgressAlpha = typedValue.getFloat();
-        resources.getValue(com.android.wm.shell.R.dimen.elmyra_progress_report_threshold, typedValue, true);
+        resources.getValue(R.dimen.elmyra_progress_report_threshold, typedValue, true);
         mProgressReportThreshold = typedValue.getFloat();
         long gestureCooldownTime =
-                resources.getInteger(com.android.wm.shell.R.integer.elmyra_gesture_cooldown_time);
+                resources.getInteger(R.integer.elmyra_gesture_cooldown_time);
         mGestureCooldownTime = gestureCooldownTime;
         mFalsePrimeWindow =
                 gestureCooldownTime
-                        + resources.getInteger(com.android.wm.shell.R.integer.elmyra_false_prime_window);
+                        + resources.getInteger(R.integer.elmyra_false_prime_window);
 
         if (snapshotConfiguration != null) {
             SnapshotController snapshotController =

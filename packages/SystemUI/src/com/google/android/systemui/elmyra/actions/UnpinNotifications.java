@@ -22,7 +22,6 @@ import android.provider.Settings;
 import androidx.annotation.Nullable;
 
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
-import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerImpl;
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener;
 import com.google.android.systemui.elmyra.feedback.FeedbackEffect;
 import com.google.android.systemui.elmyra.sensors.GestureSensor.DetectionProperties;
@@ -61,8 +60,7 @@ public final class UnpinNotifications extends Action {
 
     @Override
     public void onTrigger(@Nullable DetectionProperties detectionProperties) {
-        mHeadsUpManagerOptional.ifPresent(
-                headsUpManager -> ((HeadsUpManagerImpl) headsUpManager).unpinAll("UnpinNotifications"));
+        mHeadsUpManagerOptional.ifPresent(headsUpManager -> headsUpManager.unpinAll(false));
     }
 
     public void updateHeadsUpListener() {
@@ -78,13 +76,13 @@ public final class UnpinNotifications extends Action {
                         != 0;
         if (mSilenceSettingEnabled != enabled) {
             mSilenceSettingEnabled = enabled;
-            HeadsUpManagerImpl headsUpManager = (HeadsUpManagerImpl) mHeadsUpManagerOptional.get();
+            HeadsUpManager headsUpManager = mHeadsUpManagerOptional.get();
             if (enabled) {
-                mHasPinnedHeadsUp = headsUpManager.mHasPinnedNotification;
+                mHasPinnedHeadsUp = headsUpManager.hasPinnedHeadsUp();
                 headsUpManager.addListener(mHeadsUpChangedListener);
             } else {
                 mHasPinnedHeadsUp = false;
-                headsUpManager.mListeners.remove(mHeadsUpChangedListener);
+                headsUpManager.removeListener(mHeadsUpChangedListener);
             }
             notifyListener();
         }

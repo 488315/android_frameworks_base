@@ -4589,4 +4589,12 @@
     <string name="accessibility_now_playing_play_icon">Play on Default Music Player</string>
     <string name="accessibility_now_playing_unlike_icon">Add to favorites</string>
     <string name="now_playing_recognition_label">Now Playing recognition</string>
+
+    <!-- Google Elmyra / NGA assist overlay strings -->
+    <string name="assistant_scrim_label">Listening, tap to cancel</string>
+    <string name="handle_invocation_prompt">Swipe to talk</string>
+    <string name="squeeze_invocation_prompt">Squeeze to talk</string>
+    <string name="elmyra_settings_app_package_name" translatable="false">com.android.settings</string>
+    <string name="elmyra_camera_app_package_name" translatable="false">com.google.android.GoogleCamera</string>
+    <string name="elmyra_raw_sensor_string_type" translatable="false">com.google.sensor.elmyra.raw</string>
 </resources>

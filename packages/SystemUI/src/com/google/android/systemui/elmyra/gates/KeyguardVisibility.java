@@ -36,19 +36,16 @@ public final class KeyguardVisibility extends Gate {
 
     @Override
     public boolean isBlocked() {
-        return ((com.android.systemui.statusbar.policy.KeyguardStateControllerImpl)
-                mKeyguardStateController).mShowing;
+        return mKeyguardStateController.isShowing();
     }
 
     @Override
     public void onActivate() {
-        ((com.android.systemui.statusbar.policy.KeyguardStateControllerImpl) mKeyguardStateController)
-                .addCallback(mKeyguardMonitorCallback);
+        mKeyguardStateController.addCallback(mKeyguardMonitorCallback);
     }
 
     @Override
     public void onDeactivate() {
-        ((com.android.systemui.statusbar.policy.KeyguardStateControllerImpl) mKeyguardStateController)
-                .removeCallback(mKeyguardMonitorCallback);
+        mKeyguardStateController.removeCallback(mKeyguardMonitorCallback);
     }
 }

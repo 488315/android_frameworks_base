@@ -294,4 +294,13 @@
     <color name="pin_bouncer_action_button_bg">@androidprv:color/surface_effect_0</color>
     <!-- Bouncer background when blur is not enabled.   -->
     <color name="bouncer_fallback_bg">@android:color/system_accent2_200</color>
+
+    <!-- Google NGA assist invocation light colors -->
+    <color name="edge_light_red">#ea4234</color>
+    <color name="edge_light_yellow">#fbbc06</color>
+    <color name="edge_light_blue">#4185f4</color>
+    <color name="edge_light_green">#3aa853</color>
+    <!-- NGA assist overlay transcription text colors -->
+    <color name="transcription_text_dark">#ffffff</color>
+    <color name="transcription_text_light">#de000000</color>
 </resources>

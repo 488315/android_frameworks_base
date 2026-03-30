@@ -22,6 +22,7 @@ import android.util.TypedValue;
 
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
+import com.android.systemui.res.R;
 
 import java.util.function.Consumer;
 
@@ -38,7 +39,7 @@ public final class ScreenStateAdjustment {
         mPowerManager = powerManager;
         TypedValue typedValue = new TypedValue();
         context.getResources().getValue(
-                com.android.wm.shell.R.dimen.elmyra_screen_off_adjustment, typedValue, true);
+                R.dimen.elmyra_screen_off_adjustment, typedValue, true);
         mScreenOffAdjustment = typedValue.getFloat();
         mKeyguardUpdateMonitorCallback =
                 new KeyguardUpdateMonitorCallback() {

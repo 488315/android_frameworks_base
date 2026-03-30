@@ -47,8 +47,7 @@ public final class NavigationBarVisibility extends Gate {
             @Override
             public void onGateChanged(Gate gate) {
                 if (gate == mKeyguardGate) {
-                    mIsKeyguardShowing = ((com.android.systemui.statusbar.policy.KeyguardStateControllerImpl)
-                            mKeyguardGate.mKeyguardStateController).mShowing;
+                    mIsKeyguardShowing = mKeyguardGate.mKeyguardStateController.isShowing();
                 } else if (gate == mNavigationModeGate) {
                     mIsNavigationGestural = mNavigationModeGate.mCurrentModeIsGestural;
                 }
@@ -74,7 +73,7 @@ public final class NavigationBarVisibility extends Gate {
 
     @Override
     public boolean isBlocked() {
-        if (mIsKeyguardShowing || (mIsNavigationGestural && mAssistManager.mNgaIsAssistant)) {
+        if (mIsKeyguardShowing || (mIsNavigationGestural && mAssistManager.isNgaAssistant())) {
             return false;
         }
         for (com.google.android.systemui.elmyra.actions.Action action : mExceptions) {
@@ -88,8 +87,7 @@ public final class NavigationBarVisibility extends Gate {
     @Override
     public void onActivate() {
         mKeyguardGate.activate();
-        mIsKeyguardShowing = ((com.android.systemui.statusbar.policy.KeyguardStateControllerImpl)
-                mKeyguardGate.mKeyguardStateController).mShowing;
+        mIsKeyguardShowing = mKeyguardGate.mKeyguardStateController.isShowing();
         mNavigationModeGate.activate();
         mIsNavigationGestural = mNavigationModeGate.mCurrentModeIsGestural;
     }
@@ -99,8 +97,7 @@ public final class NavigationBarVisibility extends Gate {
         mNavigationModeGate.deactivate();
         mIsNavigationGestural = mNavigationModeGate.mCurrentModeIsGestural;
         mKeyguardGate.deactivate();
-        mIsKeyguardShowing = ((com.android.systemui.statusbar.policy.KeyguardStateControllerImpl)
-                mKeyguardGate.mKeyguardStateController).mShowing;
+        mIsKeyguardShowing = mKeyguardGate.mKeyguardStateController.isShowing();
     }
 
     @Override
@@ -108,6 +105,6 @@ public final class NavigationBarVisibility extends Gate {
         return super.toString() + " [mIsNavigationHidden -> " + mIsNavigationHidden
                 + "; mExceptions -> " + mExceptions + "; mIsNavigationGestural -> "
                 + mIsNavigationGestural + "; isActiveAssistantNga() -> "
-                + mAssistManager.mNgaIsAssistant + "]";
+                + mAssistManager.isNgaAssistant() + "]";
     }
 }

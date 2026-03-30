@@ -26,6 +26,7 @@ import android.util.Log;
 import android.util.TypedValue;
 
 import com.android.systemui.Dumpable;
+import com.android.systemui.res.R;
 import com.google.android.systemui.elmyra.SnapshotConfiguration;
 import com.google.android.systemui.elmyra.SnapshotController;
 import com.google.android.systemui.elmyra.proto.nano.ChassisProtos;
@@ -133,7 +134,7 @@ public final class CHREGestureSensor implements Dumpable, GestureSensor {
         mContext = context;
         TypedValue typedValue = new TypedValue();
         context.getResources().getValue(
-                com.android.wm.shell.R.dimen.elmyra_progress_detect_threshold, typedValue, true);
+                R.dimen.elmyra_progress_detect_threshold, typedValue, true);
         mProgressDetectThreshold = typedValue.getFloat();
         mController = new AssistGestureController(context, this, gestureConfiguration, snapshotConfiguration);
         if (mController.mSnapshotController != null) {
