@@ -1,0 +1,41 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto2";
+
+package com.google.android.systemui.elmyra.proto;
+
+import "frameworks/base/packages/SystemUI/src/com/google/android/systemui/elmyra/proto/ElmyraFilters.proto";
+
+option java_package = "com.google.android.systemui.elmyra.proto.nano";
+option java_outer_classname = "ChassisProtos";
+
+message Chassis {
+    repeated Sensor sensors = 1;
+    repeated Filter default_filters = 2;
+}
+
+message Sensor {
+    optional int32 source = 1;
+    optional int32 gain = 2;
+    optional float sensitivity = 3;
+    repeated Filter filters = 4;
+}
+
+message SensorEvent {
+    optional int64 timestamp = 1;
+    repeated float values = 2 [packed = true];
+}
