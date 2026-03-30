@@ -23,6 +23,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
+import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.shared.system.QuickStepContract;
 
@@ -69,7 +70,7 @@ public final class NgaMessageHandler {
             Set<GoBackHandler> goBackListeners,
             Set<SwipeHandler> swipeListeners,
             Set<NavBarFadeController> navBarVisibilityListeners,
-            Handler handler) {
+            @Main Handler handler) {
         mNgaUiController = ngaUiController;
         mAssistantPresenceHandler = assistantPresenceHandler;
         mConfigInfoListeners = configInfoListeners;

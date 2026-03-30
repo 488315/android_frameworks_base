@@ -23,10 +23,9 @@ import android.content.res.ColorStateList;
 import android.graphics.BlendMode;
 import android.util.Log;
 import android.view.View;
-import android.view.ViewGroup;
 
 import com.android.systemui.plugins.DarkIconDispatcher;
-import com.android.wm.shell.R;
+import com.android.systemui.res.R;
 
 import javax.inject.Inject;
 
@@ -45,13 +44,13 @@ public final class ScrimController {
     public Runnable mVisibilityListener;
 
     @Inject
-    public ScrimController(ViewGroup parent, LightnessProvider lightnessProvider,
+    public ScrimController(OverlayUiHost overlayUiHost, LightnessProvider lightnessProvider,
             TouchInsideHandler touchInsideHandler) {
         mAlphaAnimator = new ValueAnimator();
         mInvocationProgress = 0.0f;
         mHaveAccurateLightness = false;
         mIsDozing = false;
-        mScrimView = parent.findViewById(R.id.scrim);
+        mScrimView = overlayUiHost.mRoot.findViewById(R.id.scrim);
         mScrimView.setBackgroundTintBlendMode(BlendMode.SRC_IN);
         mLightnessProvider = lightnessProvider;
         mScrimView.setOnClickListener(touchInsideHandler);
