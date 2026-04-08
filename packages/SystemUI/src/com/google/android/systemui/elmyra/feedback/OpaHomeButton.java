@@ -42,7 +42,7 @@ public final class OpaHomeButton extends NavigationBarEffect {
     @Override
     protected List<FeedbackEffect> findFeedbackEffects(NavigationBarView navigationBarView) {
         ArrayList<FeedbackEffect> feedbackEffects = new ArrayList<>();
-        ArrayList<View> homeViews = navigationBarView.getHomeButton().mViews;
+        ArrayList<View> homeViews = navigationBarView.getHomeButton().getViews();
         for (int i = 0; i < homeViews.size(); i++) {
             View view = homeViews.get(i);
             if (view instanceof FeedbackEffect) {
@@ -58,7 +58,7 @@ public final class OpaHomeButton extends NavigationBarEffect {
             return false;
         }
         View currentNavigationBarView =
-                ((CentralSurfacesImpl) mCentralSurfaces).getNavigationBarView().mCurrentView;
+                ((CentralSurfacesImpl) mCentralSurfaces).getNavigationBarView().getCurrentView();
         for (ViewParent parent = ((View) feedbackEffect).getParent(); parent != null;
                 parent = parent.getParent()) {
             if (parent.equals(currentNavigationBarView)) {

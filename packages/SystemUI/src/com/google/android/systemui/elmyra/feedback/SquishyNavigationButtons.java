@@ -46,12 +46,12 @@ public final class SquishyNavigationButtons extends NavigationBarEffect {
         viewController.mLeftViews.clear();
         viewController.mRightViews.clear();
 
-        ArrayList<View> backViews = navigationBarView.getBackButton().mViews;
+        ArrayList<View> backViews = navigationBarView.getBackButton().getViews();
         for (int i = 0; i < backViews.size(); i++) {
             viewController.mLeftViews.add(backViews.get(i));
         }
 
-        ArrayList<View> recentsViews = navigationBarView.getRecentsButton().mViews;
+        ArrayList<View> recentsViews = navigationBarView.getRecentsButton().getViews();
         for (int i = 0; i < recentsViews.size(); i++) {
             viewController.mRightViews.add(recentsViews.get(i));
         }

@@ -72,7 +72,7 @@ public class AssistManagerGoogle extends AssistManager implements AssistantPrese
     final GoogleDefaultUiController mDefaultUiController;
     final AssistantPresenceHandler mAssistantPresenceHandler;
     final NgaUiController mNgaUiController;
-    final OpaEnabledReceiver mOpaEnabledReceiver;
+    public final OpaEnabledReceiver mOpaEnabledReceiver;
     final NgaMessageHandler mNgaMessageHandler;
     final SqueezeEffectRepositoryImpl mInvocationEffectSetUiHintsHandler;
     final SqueezeEffectRepositoryImpl mInvocationEffectEnabler;

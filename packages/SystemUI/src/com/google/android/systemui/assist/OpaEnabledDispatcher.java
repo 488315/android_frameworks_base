@@ -50,7 +50,7 @@ public final class OpaEnabledDispatcher implements OpaEnabledListener {
         if (centralSurfacesImpl.getNavigationBarView() == null) {
             return;
         }
-        ArrayList<?> views = centralSurfacesImpl.getNavigationBarView().getHomeButton().mViews;
+        ArrayList<?> views = centralSurfacesImpl.getNavigationBarView().getHomeButton().getViews();
         for (int i = 0; i < views.size(); i++) {
             OpaLayout opaLayout = (OpaLayout) ((View) views.get(i));
             Log.i("OpaLayout", "Setting opa enabled to " + opaEnabled);

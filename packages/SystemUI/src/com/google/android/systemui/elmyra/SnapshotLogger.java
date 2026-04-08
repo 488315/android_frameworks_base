@@ -77,10 +77,10 @@ public final class SnapshotLogger implements Dumpable {
             for (int j = 0; j < snapshot.events.length; j++) {
                 printWriter.print("events {");
                 SnapshotProtos.Event event = snapshot.events[j];
-                if (event.typesCase_ == 2) {
-                    printWriter.print("  gesture_stage: " + ((Integer) event.types_).intValue());
-                } else if (event.typesCase_ == 1) {
-                    ChassisProtos.SensorEvent sensorEvent = (ChassisProtos.SensorEvent) event.types_;
+                if (event.getTypesCase() == 2) {
+                    printWriter.print("  gesture_stage: " + event.getInterruptType());
+                } else if (event.getTypesCase() == 1) {
+                    ChassisProtos.SensorEvent sensorEvent = event.getSensorEvent();
                     printWriter.print("  sensor_event {");
                     printWriter.print("    timestamp: " + sensorEvent.timestamp);
                     for (float value : sensorEvent.values) {
