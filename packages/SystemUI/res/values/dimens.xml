@@ -2325,4 +2325,17 @@
     <dimen name="assist_prompt_rise_distance">31.0dp</dimen>
     <dimen name="assist_prompt_start_height">11.0dp</dimen>
 
+    <!-- OPA animation dimens -->
+    <dimen name="opa_dot_diam">10dp</dimen>
+    <dimen name="opa_diamond_translation">16dp</dimen>
+    <dimen name="opa_disabled_home_diameter">@dimen/navigation_icon_size</dimen>
+    <dimen name="opa_line_x_trans_bg">30dp</dimen>
+    <dimen name="opa_line_x_trans_ry">15dp</dimen>
+    <dimen name="opa_line_y_translation">16dp</dimen>
+    <dimen name="opa_lockscreen_canned_bg">29dp</dimen>
+    <dimen name="opa_lockscreen_canned_ry">13dp</dimen>
+    <dimen name="opa_lockscreen_padding_bottom">20dp</dimen>
+    <dimen name="opa_lockscreen_translation_bg">21dp</dimen>
+    <dimen name="opa_lockscreen_translation_ry">7dp</dimen>
+
 </resources>
