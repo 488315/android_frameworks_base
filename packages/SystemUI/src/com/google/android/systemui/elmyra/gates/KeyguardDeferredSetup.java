@@ -49,7 +49,7 @@ public final class KeyguardDeferredSetup extends Gate {
 
     private void updateDeferredSetupComplete() {
         boolean setupComplete =
-                mSecureSettings.getIntForUser(0, "assist_gesture_setup_complete", -2) != 0;
+                mSecureSettings.getIntForUser("assist_gesture_setup_complete", -2, 0) != 0;
         if (mDeferredSetupComplete != setupComplete) {
             mDeferredSetupComplete = setupComplete;
             notifyListener();
@@ -70,7 +70,7 @@ public final class KeyguardDeferredSetup extends Gate {
     public void onActivate() {
         mKeyguardGate.activate();
         mDeferredSetupComplete =
-                mSecureSettings.getIntForUser(0, "assist_gesture_setup_complete", -2) != 0;
+                mSecureSettings.getIntForUser("assist_gesture_setup_complete", -2, 0) != 0;
         mSettingsObserver.activate();
     }
 

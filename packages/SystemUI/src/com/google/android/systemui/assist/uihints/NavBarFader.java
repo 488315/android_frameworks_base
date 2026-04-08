@@ -32,7 +32,6 @@ public final class NavBarFader {
     @Inject
     public NavBarFader(NavigationBarControllerImpl navigationBarController) {
         this.navigationBarController = navigationBarController;
-        navigationBarController.mDisplayTracker.getClass();
         NavigationBarView navigationBarView = navigationBarController.getNavigationBarView(0);
         targetAlpha = navigationBarView != null ? navigationBarView.getAlpha() : 1.0f;
     }

@@ -26,6 +26,7 @@ import com.android.systemui.res.R;
 import com.google.android.systemui.elmyra.SnapshotConfiguration;
 import com.google.android.systemui.elmyra.sensors.config.GestureConfiguration;
 import com.google.android.systemui.elmyra.sensors.config.SensorCalibration;
+import com.google.android.systemui.elmyra.proto.nano.ChassisProtos;
 import com.google.protobuf.nano.MessageNano;
 
 import java.io.FileInputStream;

@@ -19,7 +19,7 @@ package com.google.android.systemui.elmyra.gates;
 /** Gate that blocks for a short, fixed duration when triggered. */
 public abstract class TransientGate extends Gate {
     public final long mBlockDuration;
-    public com.android.systemui.util.concurrency.ExecutorImpl.ExecutionToken mCancelReset;
+    public Runnable mCancelReset;
     public final com.android.systemui.util.concurrency.DelayableExecutor mExecutor;
     public boolean mIsBlocking;
     public final java.lang.Runnable mResetGate;

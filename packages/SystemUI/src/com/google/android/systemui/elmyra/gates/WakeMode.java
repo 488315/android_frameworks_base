@@ -35,7 +35,7 @@ public final class WakeMode extends PowerState {
     }
 
     private void updateWakeSettingEnabled() {
-        boolean wakeEnabled = mSettings.getIntForUser(1, "assist_gesture_wake_enabled", -2) != 0;
+        boolean wakeEnabled = mSettings.getIntForUser("assist_gesture_wake_enabled", -2, 1) != 0;
         if (wakeEnabled != mWakeSettingEnabled) {
             mWakeSettingEnabled = wakeEnabled;
             notifyListener();
@@ -53,7 +53,7 @@ public final class WakeMode extends PowerState {
     @Override
     public void onActivate() {
         super.onActivate();
-        mWakeSettingEnabled = mSettings.getIntForUser(1, "assist_gesture_wake_enabled", -2) != 0;
+        mWakeSettingEnabled = mSettings.getIntForUser("assist_gesture_wake_enabled", -2, 1) != 0;
         mSettingsObserver.activate();
     }
 
