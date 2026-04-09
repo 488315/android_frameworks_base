@@ -49,7 +49,8 @@ public class ElmyraServiceProxy extends Service {
     public final class ServiceBinder extends IElmyraService.Stub {
 
         @Override
-        public boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+        public boolean onTransact(int code, Parcel data, Parcel reply, int flags)
+                throws RemoteException {
             if (code >= 1 && code <= 16777215) {
                 data.enforceInterface("com.google.android.systemui.elmyra.IElmyraService");
             }
