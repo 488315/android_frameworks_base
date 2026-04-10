@@ -1930,6 +1930,19 @@ public final class SystemServiceRegistry {
                     }
                 });
 
+        registerService(Context.SEM_INPUT_DEVICE_SERVICE,
+                com.samsung.android.hardware.secinputdev.SemInputDeviceManager.class,
+                new CachedServiceFetcher<com.samsung.android.hardware.secinputdev.SemInputDeviceManager>() {
+                    @Override
+                    public com.samsung.android.hardware.secinputdev.SemInputDeviceManager
+                            createService(ContextImpl ctx) {
+                        return new com.samsung.android.hardware.secinputdev.SemInputDeviceManager(
+                                com.samsung.android.hardware.secinputdev.ISemInputDeviceManager
+                                        .Stub.asInterface(ServiceManager.getService(
+                                                Context.SEM_INPUT_DEVICE_SERVICE)));
+                    }
+                });
+
         if (interactiveChooser()) {
             registerService(
                     Context.CHOOSER_SERVICE,
