@@ -39,6 +39,7 @@ import com.android.systemui.CoreStartable;
 import com.android.systemui.KairosCoreStartableModule;
 import com.android.systemui.SystemUISecondaryUserService;
 import com.android.systemui.activity.ActivityManagerModule;
+import com.android.systemui.aod.AODTouchModeModule;
 import com.android.systemui.ambient.dagger.AmbientModule;
 import com.android.systemui.appops.dagger.AppOpsModule;
 import com.android.systemui.authentication.AuthenticationModule;
@@ -240,6 +241,7 @@ import javax.inject.Named;
  */
 @Module(includes = {
         ActivityManagerModule.class,
+        AODTouchModeModule.class,
         AmbientModule.class,
         AppOpsModule.class,
         AirplaneModeDataLayerModule.class,
