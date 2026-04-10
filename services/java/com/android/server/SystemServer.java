@@ -319,6 +319,8 @@ import com.android.server.wm.ActivityTaskManagerService;
 import com.android.server.wm.WindowManagerGlobalLock;
 import com.android.server.wm.WindowManagerService;
 
+import com.samsung.android.hardware.secinputdev.SemInputDeviceManagerLoader;
+
 import dalvik.system.VMDebug;
 import dalvik.system.VMRuntime;
 
@@ -2898,6 +2900,16 @@ public final class SystemServer implements Dumpable {
             t.traceBegin("GameSpaceManagerService");
             mSystemServiceManager.startService(GameSpaceManagerService.class);
             t.traceEnd();
+
+            t.traceBegin("SemInputDeviceManagerService");
+            try {
+                Slog.i(TAG, "SemInputDeviceManagerService loader");
+                ServiceManager.addService(Context.SEM_INPUT_DEVICE_SERVICE,
+                        SemInputDeviceManagerLoader.getService(context));
+            } catch (Throwable e) {
+                reportWtf("Failed To Start SemInputDeviceManagerService loader", e);
+            }
+            t.traceEnd();
         }
 
         t.traceBegin("StartMediaProjectionManager");
@@ -3410,6 +3422,15 @@ public final class SystemServer implements Dumpable {
                 mActivityManagerService.setAppOpsPolicy(new AppOpsPolicy(mSystemContext));
             } catch (Throwable e) {
                 reportWtf("registering app ops policy", e);
+            }
+            t.traceEnd();
+
+            t.traceBegin("SemInputDeviceManagerService SystemReady");
+            try {
+                Slog.i(TAG, "SemInputDeviceManagerService SystemReady loader");
+                SemInputDeviceManagerLoader.systemReady();
+            } catch (Throwable e) {
+                reportWtf("Failed To Call SemInputDeviceManagerService SystemReady loader", e);
             }
             t.traceEnd();
 

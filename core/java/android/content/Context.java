@@ -7021,6 +7021,15 @@ public abstract class Context {
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link com.samsung.android.hardware.secinputdev.SemInputDeviceManager}.
+     *
+     * @see #getSystemService(String)
+     * @hide
+     */
+    public static final String SEM_INPUT_DEVICE_SERVICE = "SemInputDeviceManagerService";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.app.ondeviceintelligence.OnDeviceIntelligenceManager}.
      *
      * @see #getSystemService(String)
