@@ -111,7 +111,7 @@ public class SemInputDeviceManager {
             return RESULT_NG;
         }
         try {
-            return mService.getSupportDevice(Device.getFromInt(devid));
+            return mService.getSupportDevice(Device.getFromInt(devid).toInt());
         } catch (Exception e) {
             Log.e(TAG, "Failed to call interface: ", e);
             return RESULT_NG;
@@ -125,7 +125,7 @@ public class SemInputDeviceManager {
         }
         Log.d(TAG, "activate: " + device + " " + displayState + "," + enabled);
         try {
-            return mService.activate(device, displayState, enabled);
+            return mService.activate(device.toInt(), displayState.toInt(), enabled);
         } catch (Exception e) {
             Log.e(TAG, "Failed to call interface: ", e);
             return RESULT_NG;
@@ -139,7 +139,7 @@ public class SemInputDeviceManager {
         }
         Log.d(TAG, "setProperty: " + device + " " + Property.CMD + "," + command + "," + value);
         try {
-            return mService.setCommand(device, command, value);
+            return mService.setCommand(device.toInt(), command.toInt(), value);
         } catch (Exception e) {
             Log.e(TAG, "setProperty: Failed to call interface: ", e);
             return RESULT_NG;
@@ -157,7 +157,7 @@ public class SemInputDeviceManager {
         }
         Log.d(TAG, "setProperty: " + device + " " + property + "," + value);
         try {
-            return mService.setProperty(device, property, value);
+            return mService.setProperty(device.toInt(), property.toInt(), value);
         } catch (Exception e) {
             Log.e(TAG, "setProperty: Failed to call interface: ", e);
             return RESULT_NG;
@@ -171,7 +171,7 @@ public class SemInputDeviceManager {
         }
         Log.d(TAG, "getProperty: " + device + " " + property);
         try {
-            return mService.getProperty(device, property);
+            return mService.getProperty(device.toInt(), property.toInt());
         } catch (Exception e) {
             Log.e(TAG, "getProperty: Failed to call interface: ", e);
             return RESULT_STR_NG;
@@ -184,7 +184,7 @@ public class SemInputDeviceManager {
             return RESULT_STR_NG;
         }
         try {
-            return mService.getCommandList(Device.getFromInt(devid));
+            return mService.getCommandList(Device.getFromInt(devid).toInt());
         } catch (Exception e) {
             Log.e(TAG, "Failed to call interface: ", e);
             return RESULT_STR_NG;
@@ -198,7 +198,7 @@ public class SemInputDeviceManager {
         }
         Log.d(TAG, "runCommand: " + device + " " + command);
         try {
-            return mService.runCommand(device, command);
+            return mService.runCommand(device.toInt(), command);
         } catch (Exception e) {
             Log.e(TAG, "Failed to call interface: ", e);
             return RESULT_STR_NG;
@@ -353,7 +353,7 @@ public class SemInputDeviceManager {
             return 0;
         }
         try {
-            return mService.getTspSupportFeature(Device.getFromInt(devid));
+            return mService.getTspSupportFeature(Device.getFromInt(devid).toInt());
         } catch (Exception e) {
             Log.e(TAG, "Failed to call interface: ", e);
             return 0;
@@ -438,7 +438,7 @@ public class SemInputDeviceManager {
             return RESULT_NG;
         }
         try {
-            return mService.getDeviceEnabled(Device.getFromInt(devid));
+            return mService.getDeviceEnabled(Device.getFromInt(devid).toInt());
         } catch (Exception e) {
             Log.e(TAG, "Failed to call interface: ", e);
             return RESULT_NG;
@@ -503,7 +503,7 @@ public class SemInputDeviceManager {
             return RESULT_NG;
         }
         try {
-            return mService.sendRawdataTsp(Device.getFromInt(devid), data);
+            return mService.sendRawdataTsp(Device.getFromInt(devid).toInt(), data);
         } catch (Exception e) {
             Log.e(TAG, "Failed to call interface: ", e);
             return RESULT_NG;
