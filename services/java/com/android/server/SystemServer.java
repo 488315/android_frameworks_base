@@ -318,8 +318,7 @@ import com.android.server.webkit.WebViewUpdateService;
 import com.android.server.wm.ActivityTaskManagerService;
 import com.android.server.wm.WindowManagerGlobalLock;
 import com.android.server.wm.WindowManagerService;
-
-import com.samsung.android.hardware.secinputdev.SemInputDeviceManagerLoader;
+import com.samsung.android.hardware.secinputdev.SemInputDeviceManagerService;
 
 import dalvik.system.VMDebug;
 import dalvik.system.VMRuntime;
@@ -2903,11 +2902,12 @@ public final class SystemServer implements Dumpable {
 
             t.traceBegin("SemInputDeviceManagerService");
             try {
-                Slog.i(TAG, "SemInputDeviceManagerService loader");
-                ServiceManager.addService(Context.SEM_INPUT_DEVICE_SERVICE,
-                        SemInputDeviceManagerLoader.getService(context));
+                Slog.i(TAG, "SemInputDeviceManagerService");
+                ServiceManager.addService(
+                        Context.SEM_INPUT_DEVICE_SERVICE,
+                        new SemInputDeviceManagerService(context));
             } catch (Throwable e) {
-                reportWtf("Failed To Start SemInputDeviceManagerService loader", e);
+                reportWtf("Failed To Start SemInputDeviceManagerService", e);
             }
             t.traceEnd();
         }
@@ -3427,10 +3427,10 @@ public final class SystemServer implements Dumpable {
 
             t.traceBegin("SemInputDeviceManagerService SystemReady");
             try {
-                Slog.i(TAG, "SemInputDeviceManagerService SystemReady loader");
-                SemInputDeviceManagerLoader.systemReady();
+                Slog.i(TAG, "SemInputDeviceManagerService SystemReady");
+                SemInputDeviceManagerService.systemReady();
             } catch (Throwable e) {
-                reportWtf("Failed To Call SemInputDeviceManagerService SystemReady loader", e);
+                reportWtf("Failed To Call SemInputDeviceManagerService SystemReady", e);
             }
             t.traceEnd();
 
