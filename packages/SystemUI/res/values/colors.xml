@@ -303,4 +303,11 @@
     <!-- NGA assist overlay transcription text colors -->
     <color name="transcription_text_dark">#ffffff</color>
     <color name="transcription_text_light">#de000000</color>
+    <color name="status_bar_battery_fixed_level_color">#f73328</color>
+    <color name="status_bar_battery_frame_dark_color">#000000</color>
+    <color name="status_bar_battery_frame_light_color">#ffffff</color>
+    <color name="status_bar_battery_level_background_dark_color">#66000000</color>
+    <color name="status_bar_battery_level_background_light_color">#99ffffff</color>
+    <color name="status_bar_battery_level_outer_dark_color">#66000000</color>
+    <color name="status_bar_battery_level_outer_light_color">#99ffffff</color>
 </resources>

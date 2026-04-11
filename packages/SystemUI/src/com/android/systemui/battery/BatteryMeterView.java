@@ -65,6 +65,8 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 
 public class BatteryMeterView extends LinearLayout implements DarkReceiver {
+    private static final int BATTERY_STYLE_DEFAULT = 0;
+    private static final int BATTERY_STYLE_ONE_UI = 4;
 
     @Retention(SOURCE)
     @IntDef({MODE_DEFAULT, MODE_ON, MODE_OFF, MODE_ESTIMATE})
@@ -77,6 +79,9 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     private final AccessorizedBatteryDrawable mDrawable;
     private final ImageView mBatteryIconView;
     private TextView mBatteryPercentView;
+    private SamsungBatteryMeterDrawable mSamsungDrawable;
+    private SamsungBatteryState mSamsungBatteryState = new SamsungBatteryState();
+    private int mBatteryStyle = BATTERY_STYLE_DEFAULT;
 
     private final @StyleRes int mPercentageStyleId;
     private int mTextColor;
@@ -85,6 +90,7 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     private boolean mShowPercentAvailable;
     private String mEstimateText = null;
     private boolean mPluggedIn;
+    private boolean mCharging;
     private boolean mPowerSaveEnabled;
     private boolean mIsBatteryDefender;
     private boolean mIsIncompatibleCharging;
@@ -95,6 +101,9 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
 
     private DualToneHandler mDualToneHandler;
     private boolean mIsStaticColor = false;
+    private ArrayList<Rect> mLastDarkAreas = new ArrayList<>();
+    private float mLastDarkIntensity;
+    private int mLastTint = DarkIconDispatcher.DEFAULT_ICON_TINT;
 
     private BatteryEstimateFetcher mBatteryEstimateFetcher;
 
@@ -149,6 +158,8 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
                     getResources().getDimensionPixelOffset(R.dimen.battery_margin_bottom));
             addView(mBatteryIconView, mlp);
         }
+
+        mSamsungDrawable = new SamsungBatteryMeterDrawable(context);
 
         updateShowPercent();
         mDualToneHandler = new DualToneHandler(context);
@@ -235,13 +246,27 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
      * @param pluggedIn whether the device is plugged in or not
      */
     public void onBatteryLevelChanged(@IntRange(from = 0, to = 100) int level, boolean pluggedIn) {
+        onBatteryLevelChanged(level, pluggedIn, pluggedIn);
+    }
+
+    public void onBatteryLevelChanged(
+            @IntRange(from = 0, to = 100) int level, boolean pluggedIn, boolean charging) {
         boolean wasCharging = isCharging();
         mPluggedIn = pluggedIn;
+        mCharging = charging;
         mLevel = level;
         boolean isCharging = isCharging();
+        mSamsungBatteryState = new SamsungBatteryState(level, pluggedIn, isCharging);
+        mSamsungDrawable.onBatteryLevelChanged(mSamsungBatteryState);
         mDrawable.setCharging(isCharging);
         mDrawable.setBatteryLevel(level);
         updatePercentText();
+
+        if (isOneUiStyle()) {
+            scaleBatteryMeterViews();
+            updateContentDescription();
+            return;
+        }
 
         if (NewStatusBarIcons.isEnabled()) {
             Drawable attr = mUnifiedBatteryState.getAttribution();
@@ -312,6 +337,11 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
             return;
         }
         mPowerSaveEnabled = isPowerSave;
+        mSamsungDrawable.setPowerSaveEnabled(isPowerSave);
+        if (isOneUiStyle()) {
+            updateContentDescription();
+            return;
+        }
         if (!NewStatusBarIcons.isEnabled()) {
             mDrawable.setPowerSaveEnabled(isPowerSave);
         } else {
@@ -329,12 +359,17 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     void onIsBatteryDefenderChanged(boolean isBatteryDefender) {
         boolean valueChanged = mIsBatteryDefender != isBatteryDefender;
         mIsBatteryDefender = isBatteryDefender;
+        mSamsungDrawable.setBatteryDefenderEnabled(isBatteryDefender);
 
         if (!valueChanged) {
             return;
         }
 
         updateContentDescription();
+        if (isOneUiStyle()) {
+            scaleBatteryMeterViews();
+            return;
+        }
         if (!NewStatusBarIcons.isEnabled()) {
             // The battery drawable is a different size depending on whether it's currently
             // overheated or not, so we need to re-scale the view when overheated changes.
@@ -355,6 +390,13 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
         boolean valueChanged = mIsIncompatibleCharging != isIncompatibleCharging;
         mIsIncompatibleCharging = isIncompatibleCharging;
         if (valueChanged) {
+            mSamsungBatteryState = new SamsungBatteryState(mLevel, mPluggedIn, isCharging());
+            mSamsungDrawable.onBatteryLevelChanged(mSamsungBatteryState);
+            if (isOneUiStyle()) {
+                scaleBatteryMeterViews();
+                updateContentDescription();
+                return;
+            }
             if (NewStatusBarIcons.isEnabled()) {
                 setBatteryDrawableState(
                         new BatteryDrawableState(
@@ -522,6 +564,11 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     }
 
     void updateShowPercent() {
+        if (isOneUiStyle()) {
+            updateShowPercentOneUi();
+            return;
+        }
+
         if (!NewStatusBarIcons.isEnabled()) {
             updateShowPercentLegacy();
             return;
@@ -584,6 +631,36 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
         }
     }
 
+    private void updateShowPercentOneUi() {
+        final boolean systemSetting =
+                0 != whitelistIpcs(
+                        () ->
+                                Settings.System.getIntForUser(
+                                        getContext().getContentResolver(),
+                                        SHOW_BATTERY_PERCENT,
+                                        getContext()
+                                                        .getResources()
+                                                        .getBoolean(
+                                                                com.android.internal.R.bool
+                                                                        .config_defaultBatteryPercentageSetting)
+                                                ? 1
+                                                : 0,
+                                        UserHandle.USER_CURRENT));
+        final boolean shouldShow =
+                !mBatteryStateUnknown
+                        && ((mShowPercentMode != MODE_OFF && systemSetting)
+                                || mShowPercentMode == MODE_ON
+                                || mShowPercentMode == MODE_ESTIMATE);
+
+        mSamsungDrawable.setShowPercentSetting(shouldShow);
+        if (mBatteryPercentView != null) {
+            removeView(mBatteryPercentView);
+            mBatteryPercentView = null;
+        }
+        scaleBatteryMeterViews();
+        updateContentDescription();
+    }
+
     private Drawable getUnknownStateDrawable() {
         if (mUnknownStateDrawable == null) {
             mUnknownStateDrawable = mContext.getDrawable(R.drawable.ic_battery_unknown);
@@ -604,13 +681,18 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
         if (mBatteryStateUnknown) {
             mBatteryIconView.setImageDrawable(getUnknownStateDrawable());
         } else {
-            mBatteryIconView.setImageDrawable(mDrawable);
+            bindActiveDrawable();
         }
 
         updateShowPercent();
     }
 
     void scaleBatteryMeterViews() {
+        if (isOneUiStyle()) {
+            scaleBatteryMeterViewsOneUi();
+            return;
+        }
+
         if (!NewStatusBarIcons.isEnabled()) {
             scaleBatteryMeterViewsLegacy();
             return;
@@ -637,6 +719,30 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
 
         mBatteryIconView.setLayoutParams(scaledLayoutParams);
         mBatteryIconView.invalidateDrawable(mUnifiedBattery);
+    }
+
+    private void scaleBatteryMeterViewsOneUi() {
+        Resources res = getContext().getResources();
+        TypedValue typedValue = new TypedValue();
+        res.getValue(R.dimen.status_bar_icon_scale_factor, typedValue, true);
+        float iconScaleFactor = typedValue.getFloat();
+
+        float batteryHeight =
+                res.getDimensionPixelSize(R.dimen.samsung_status_bar_battery_icon_height)
+                        * iconScaleFactor;
+        float batteryWidth =
+                res.getDimensionPixelSize(mSamsungDrawable.getBatteryWidthResId())
+                        * iconScaleFactor;
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(Math.round(batteryWidth), Math.round(batteryHeight));
+        params.setMargins(
+                0,
+                0,
+                0,
+                res.getDimensionPixelSize(R.dimen.battery_margin_bottom));
+        mBatteryIconView.setLayoutParams(params);
+        mBatteryIconView.invalidateDrawable(mSamsungDrawable);
     }
 
     /**
@@ -689,6 +795,14 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     @Override
     public void onDarkChanged(ArrayList<Rect> areas, float darkIntensity, int tint) {
         if (mIsStaticColor) return;
+        mLastDarkAreas = new ArrayList<>(areas);
+        mLastDarkIntensity = darkIntensity;
+        mLastTint = tint;
+
+        if (isOneUiStyle()) {
+            onDarkChangedLegacy(areas, darkIntensity, tint);
+            return;
+        }
 
         if (!NewStatusBarIcons.isEnabled()) {
             onDarkChangedLegacy(areas, darkIntensity, tint);
@@ -720,6 +834,10 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
         int nonAdaptedForegroundColor = mDualToneHandler.getFillColor(intensity);
         int nonAdaptedBackgroundColor = mDualToneHandler.getBackgroundColor(intensity);
 
+        if (isOneUiStyle()) {
+            mSamsungDrawable.setDarkIntensity(intensity);
+        }
+
         updateColors(nonAdaptedForegroundColor, nonAdaptedBackgroundColor,
                 nonAdaptedSingleToneColor);
     }
@@ -737,6 +855,16 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
      * @param singleToneColor
      */
     public void updateColors(int foregroundColor, int backgroundColor, int singleToneColor) {
+        if (isOneUiStyle()) {
+            mSamsungDrawable.setColors(
+                    foregroundColor, backgroundColor, singleToneColor, mIsStaticColor);
+            mTextColor = singleToneColor;
+            if (mUnknownStateDrawable != null) {
+                mUnknownStateDrawable.setTint(singleToneColor);
+            }
+            return;
+        }
+
         mDrawable.setColors(foregroundColor, backgroundColor, singleToneColor);
         mTextColor = singleToneColor;
         if (mBatteryPercentView != null) {
@@ -758,7 +886,7 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
 
     @VisibleForTesting
     boolean isCharging() {
-        return mPluggedIn && !mIsIncompatibleCharging;
+        return mCharging && !mIsIncompatibleCharging;
     }
 
     public void dump(PrintWriter pw, String[] args) {
@@ -780,6 +908,7 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
         if (NewStatusBarIcons.isEnabled()) {
             pw.println("    mUnifiedBatteryState: " + mUnifiedBatteryState);
         }
+        pw.println("    mBatteryStyle: " + mBatteryStyle);
     }
 
     @VisibleForTesting
@@ -797,10 +926,49 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
         return mUnifiedBatteryState;
     }
 
+    public void setBatteryStyle(int batteryStyle) {
+        if (mBatteryStyle == batteryStyle) {
+            return;
+        }
+        mBatteryStyle = batteryStyle;
+        bindActiveDrawable();
+        updateShowPercent();
+        scaleBatteryMeterViews();
+        if (!mIsStaticColor) {
+            onDarkChanged(mLastDarkAreas, mLastDarkIntensity, mLastTint);
+        }
+    }
+
+    public int getBatteryStyle() {
+        return mBatteryStyle;
+    }
+
+    private boolean isOneUiStyle() {
+        return mBatteryStyle == BATTERY_STYLE_ONE_UI;
+    }
+
+    private void bindActiveDrawable() {
+        if (mBatteryStateUnknown) {
+            mBatteryIconView.setImageDrawable(getUnknownStateDrawable());
+            return;
+        }
+        if (isOneUiStyle()) {
+            mSamsungDrawable.setPowerSaveEnabled(mPowerSaveEnabled);
+            mSamsungDrawable.setBatteryDefenderEnabled(mIsBatteryDefender);
+            mSamsungDrawable.onBatteryLevelChanged(mSamsungBatteryState);
+            mBatteryIconView.setImageDrawable(mSamsungDrawable);
+            return;
+        }
+        if (NewStatusBarIcons.isEnabled()) {
+            mBatteryIconView.setImageDrawable(mUnifiedBattery);
+        } else {
+            mBatteryIconView.setImageDrawable(mDrawable);
+        }
+    }
+
     /** An interface that will fetch the estimated time remaining for the user's battery. */
     public interface BatteryEstimateFetcher {
         void fetchBatteryTimeRemainingEstimate(
                 BatteryController.EstimateFetchCompletion completion);
     }
 }
-

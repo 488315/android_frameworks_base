@@ -46,11 +46,14 @@ import java.io.PrintWriter;
 
 import javax.inject.Inject;
 
+import lineageos.providers.LineageSettings;
+
 /**
  * Controller for {@link BatteryMeterView}.
  * @deprecated once [NewStatusBarIcons] is rolled out, this class is no longer needed
  */
 public class BatteryMeterViewController extends ViewController<BatteryMeterView> {
+    private static final int BATTERY_STYLE_DEFAULT = 0;
     private final ConfigurationController mConfigurationController;
     private final TunerService mTunerService;
     private final Handler mMainHandler;
@@ -86,7 +89,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
             new BatteryController.BatteryStateChangeCallback() {
                 @Override
                 public void onBatteryLevelChanged(int level, boolean pluggedIn, boolean charging) {
-                    mView.onBatteryLevelChanged(level, pluggedIn);
+                    mView.onBatteryLevelChanged(level, pluggedIn, charging);
                 }
 
                 @Override
@@ -125,6 +128,8 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                 public void onUserChanged(int newUser, @NonNull Context userContext) {
                     mContentResolver.unregisterContentObserver(mSettingObserver);
                     registerShowBatteryPercentObserver(newUser);
+                    registerBatteryStyleObserver(newUser);
+                    mView.setBatteryStyle(getBatteryStyle(newUser));
                     mView.updateShowPercent();
                 }
             };
@@ -167,6 +172,8 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
         mBatteryController.addCallback(mBatteryStateChangeCallback);
 
         registerShowBatteryPercentObserver(mUserTracker.getUserId());
+        registerBatteryStyleObserver(mUserTracker.getUserId());
+        mView.setBatteryStyle(getBatteryStyle(mUserTracker.getUserId()));
         registerGlobalBatteryUpdateObserver();
         mUserTracker.addCallback(mUserChangedCallback, new HandlerExecutor(mMainHandler));
 
@@ -218,6 +225,14 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                 user);
     }
 
+    private void registerBatteryStyleObserver(int user) {
+        mContentResolver.registerContentObserver(
+                LineageSettings.System.getUriFor(LineageSettings.System.STATUS_BAR_BATTERY_STYLE),
+                false,
+                mSettingObserver,
+                user);
+    }
+
     private void registerGlobalBatteryUpdateObserver() {
         mContentResolver.registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.BATTERY_ESTIMATES_LAST_UPDATE_TIME),
@@ -233,6 +248,11 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
         @Override
         public void onChange(boolean selfChange, Uri uri) {
             super.onChange(selfChange, uri);
+            if (uri != null
+                    && TextUtils.equals(
+                            uri.getLastPathSegment(), LineageSettings.System.STATUS_BAR_BATTERY_STYLE)) {
+                mView.setBatteryStyle(getBatteryStyle(mUserTracker.getUserId()));
+            }
             mView.updateShowPercent();
             if (TextUtils.equals(uri.getLastPathSegment(),
                     Settings.Global.BATTERY_ESTIMATES_LAST_UPDATE_TIME)) {
@@ -240,6 +260,14 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                 mView.updatePercentText();
             }
         }
+    }
+
+    private int getBatteryStyle(int userId) {
+        return LineageSettings.System.getIntForUser(
+                mContentResolver,
+                LineageSettings.System.STATUS_BAR_BATTERY_STYLE,
+                BATTERY_STYLE_DEFAULT,
+                userId);
     }
 
     /** */
