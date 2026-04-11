@@ -88,8 +88,36 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
     private final BatteryController.BatteryStateChangeCallback mBatteryStateChangeCallback =
             new BatteryController.BatteryStateChangeCallback() {
                 @Override
-                public void onBatteryLevelChanged(int level, boolean pluggedIn, boolean charging) {
-                    mView.onBatteryLevelChanged(level, pluggedIn, charging);
+                public void onBatteryLevelChanged(
+                        int level,
+                        boolean pluggedIn,
+                        boolean charging,
+                        int batteryStatus,
+                        int batteryHealth,
+                        int batteryOnline,
+                        boolean isDirectPowerMode,
+                        int miscEvent) {
+                    int chargingType = SamsungBatteryState.CHARGING_TYPE_NONE;
+                    if (isDirectPowerMode) {
+                        chargingType = SamsungBatteryState.CHARGING_TYPE_DIRECT;
+                    } else if (mBatteryController.isPluggedInWireless()) {
+                        chargingType = SamsungBatteryState.CHARGING_TYPE_WIRELESS;
+                    } else if (mBatteryController.isChargingSourceDock()) {
+                        chargingType = SamsungBatteryState.CHARGING_TYPE_DOCK;
+                    } else if (charging) {
+                        chargingType = SamsungBatteryState.CHARGING_TYPE_WIRED;
+                    }
+                    mView.onBatteryLevelChanged(
+                            new SamsungBatteryState(
+                                    level,
+                                    pluggedIn,
+                                    charging,
+                                    batteryStatus,
+                                    batteryHealth,
+                                    batteryOnline,
+                                    isDirectPowerMode,
+                                    miscEvent,
+                                    chargingType));
                 }
 
                 @Override

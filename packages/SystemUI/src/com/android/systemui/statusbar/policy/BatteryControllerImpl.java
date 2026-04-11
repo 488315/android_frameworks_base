@@ -92,6 +92,11 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     protected boolean mPluggedIn;
     private int mPluggedChargingSource;
     protected boolean mCharging;
+    protected int mBatteryStatus = BatteryManager.BATTERY_STATUS_UNKNOWN;
+    protected int mBatteryHealth = BatteryManager.BATTERY_HEALTH_UNKNOWN;
+    protected int mBatteryOnline = 1;
+    protected boolean mIsDirectPowerMode = false;
+    protected int mMiscEvent = 0;
     private boolean mStateUnknown = false;
     private boolean mCharged;
     protected boolean mPowerSave;
@@ -228,6 +233,15 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
 
         // Make sure new callbacks get the correct initial state
         cb.onBatteryLevelChanged(mLevel, mPluggedIn, mCharging);
+        cb.onBatteryLevelChanged(
+                mLevel,
+                mPluggedIn,
+                mCharging,
+                mBatteryStatus,
+                mBatteryHealth,
+                mBatteryOnline,
+                mIsDirectPowerMode,
+                mMiscEvent);
         cb.onPowerSaveChanged(mPowerSave);
         cb.onBatteryUnknownStateChanged(mStateUnknown);
         cb.onWirelessChargingChanged(mWirelessCharging);
@@ -263,6 +277,12 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
                     BatteryManager.BATTERY_STATUS_UNKNOWN);
             mCharged = status == BatteryManager.BATTERY_STATUS_FULL;
             mCharging = mCharged || status == BatteryManager.BATTERY_STATUS_CHARGING;
+            mBatteryStatus = status;
+            mBatteryHealth = intent.getIntExtra(BatteryManager.EXTRA_HEALTH,
+                    BatteryManager.BATTERY_HEALTH_UNKNOWN);
+            mBatteryOnline = intent.getIntExtra("online", 1);
+            mMiscEvent = intent.getIntExtra("misc_event", 0);
+            mIsDirectPowerMode = (mMiscEvent & 0x4000) == 0x4000;
             if (mWirelessCharging != (mCharging
                     && intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
                     == BatteryManager.BATTERY_PLUGGED_WIRELESS)) {
@@ -485,8 +505,18 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
 
     protected void fireBatteryLevelChanged() {
         mLogger.logBatteryLevelChangedCallback(mLevel, mPluggedIn, mCharging);
-        dispatchSafeChange(
-                (callback) -> callback.onBatteryLevelChanged(mLevel, mPluggedIn, mCharging));
+        dispatchSafeChange((callback) -> {
+            callback.onBatteryLevelChanged(mLevel, mPluggedIn, mCharging);
+            callback.onBatteryLevelChanged(
+                    mLevel,
+                    mPluggedIn,
+                    mCharging,
+                    mBatteryStatus,
+                    mBatteryHealth,
+                    mBatteryOnline,
+                    mIsDirectPowerMode,
+                    mMiscEvent);
+        });
     }
 
     private void fireBatteryUnknownStateChanged() {
@@ -526,6 +556,8 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         if (plugged != null) {
             mPluggedIn = Boolean.parseBoolean(plugged);
         }
+        mBatteryStatus = mCharging ? BatteryManager.BATTERY_STATUS_CHARGING
+                : BatteryManager.BATTERY_STATUS_DISCHARGING;
         if (powerSave != null) {
             mPowerSave = powerSave.equals("true");
             firePowerSaveChanged();
