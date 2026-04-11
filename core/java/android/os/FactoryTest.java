@@ -23,8 +23,6 @@ import android.util.Log;
 
 import com.android.internal.os.RoSystemProperties;
 
-import java.io.File;
-
 /**
  * Provides support for in-place factory test functions.
  *
@@ -82,10 +80,6 @@ public final class FactoryTest {
             Log.d(TAG, "Factory mode enabled by subscriber id");
             return true;
         }
-        if (isFactoryApk()) {
-            Log.d(TAG, "Factory mode enabled by launcher marker");
-            return true;
-        }
         return false;
     }
 
@@ -122,7 +116,7 @@ public final class FactoryTest {
     }
 
     public static boolean isFactoryMode() {
-        return isFactoryBinary() || isFactoryApk();
+        return isFactoryBinary();
     }
 
     public static boolean isFactoryBinary() {
@@ -131,7 +125,7 @@ public final class FactoryTest {
     }
 
     public static boolean isFactoryApk() {
-        return new File("/data/data/com.samsung.android.FactoryTestLauncher/factoryMode").exists();
+        return false;
     }
 
     public static String getBuildType() {
