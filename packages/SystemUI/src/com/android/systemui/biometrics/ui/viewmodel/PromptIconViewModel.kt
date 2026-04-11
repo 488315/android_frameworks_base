@@ -93,7 +93,15 @@ constructor(
                         if (size.isSmall) {
                             Rect(0, 0, 0, portraitSmallBottomPadding)
                         } else if (size.isMedium && modalities.hasUdfps) {
-                            Rect(0, 0, 0, sensorBounds.bottom)
+                            // UDFPS bounds are already normalized to parent-edge margins. Preserve
+                            // the full rect so the prompt icon tracks the physical sensor in both
+                            // portrait and landscape on large-screen devices.
+                            Rect(
+                                sensorBounds.left,
+                                sensorBounds.top,
+                                sensorBounds.right,
+                                sensorBounds.bottom,
+                            )
                         } else if (size.isMedium) {
                             Rect(0, 0, 0, portraitMediumBottomPadding)
                         } else {
@@ -104,7 +112,12 @@ constructor(
                         if (size.isSmall || modalities.hasFaceOnly) {
                             Rect(0, 0, landscapeSmallHorizontalPadding, landscapeSmallBottomPadding)
                         } else if (size.isMedium && modalities.hasUdfps) {
-                            Rect(0, 0, sensorBounds.right, sensorBounds.bottom)
+                            Rect(
+                                sensorBounds.left,
+                                sensorBounds.top,
+                                sensorBounds.right,
+                                sensorBounds.bottom,
+                            )
                         } else {
                             // SFPS
                             Rect(
@@ -118,7 +131,12 @@ constructor(
                         if (size.isSmall || modalities.hasFaceOnly) {
                             Rect(landscapeSmallHorizontalPadding, 0, 0, landscapeSmallBottomPadding)
                         } else if (size.isMedium && modalities.hasUdfps) {
-                            Rect(sensorBounds.left, 0, 0, sensorBounds.bottom)
+                            Rect(
+                                sensorBounds.left,
+                                sensorBounds.top,
+                                sensorBounds.right,
+                                sensorBounds.bottom,
+                            )
                         } else {
                             // SFPS
                             Rect(
@@ -132,7 +150,12 @@ constructor(
                         if (size.isSmall) {
                             Rect(0, 0, 0, portraitSmallBottomPadding)
                         } else if (size.isMedium && modalities.hasUdfps) {
-                            Rect(0, 0, 0, sensorBounds.bottom)
+                            Rect(
+                                sensorBounds.left,
+                                sensorBounds.top,
+                                sensorBounds.right,
+                                sensorBounds.bottom,
+                            )
                         } else {
                             Rect(0, 0, 0, portraitMediumBottomPadding)
                         }
