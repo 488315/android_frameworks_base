@@ -167,6 +167,15 @@
     <!-- Original canvas is 24x14. These dimens reflect that ratio, with 12sp height instead  -->
     <dimen name="status_bar_battery_unified_icon_width">20.6sp</dimen>
     <dimen name="status_bar_battery_unified_icon_height">12sp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_additional_width">2dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_gap">1dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_height">16dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width">26dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width_extended">36dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width">24dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width_extended">30dp</dimen>
+    <item name="status_bar_battery_dark_mode_alpha" type="dimen">0.7</item>
+    <item name="status_bar_battery_light_mode_alpha" type="dimen">0.93</item>
 
     <!-- The battery icon is 13sp tall, but the other system icons are 15sp tall (see
          @*android:dimen/status_bar_system_icon_size) with some top and bottom padding embedded in
