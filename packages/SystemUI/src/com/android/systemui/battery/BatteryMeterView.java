@@ -281,7 +281,7 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
 
             BatteryDrawableState newState =
                     new BatteryDrawableState(
-                            level,
+                            mLevel,
                             mUnifiedBatteryState.getShowPercent(),
                             getCurrentColorProfile(),
                             attr
