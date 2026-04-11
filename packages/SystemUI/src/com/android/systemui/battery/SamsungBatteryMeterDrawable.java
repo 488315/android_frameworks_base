@@ -53,6 +53,12 @@ import java.util.Locale;
  */
 public final class SamsungBatteryMeterDrawable extends Drawable {
     private static final float BATTERY_BACKGROUND_ALPHA = 0.35f;
+    private static final int BLINKING_INTERVAL_MS = 1000;
+    private static final int CHARGING_ANIMATION_FRAME_MS = 16;
+    private static final int CHARGING_ANIMATION_WIRED_MS = 900;
+    private static final int CHARGING_ANIMATION_WIRELESS_MS = 1400;
+    private static final int CHARGING_ANIMATION_DOCK_MS = 1100;
+    private static final int CHARGING_ANIMATION_DIRECT_MS = 700;
 
     private final Context mContext;
     private final AccessibilityManager mAccessibilityManager;
@@ -78,7 +84,10 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
     private boolean mShowPercentSetting = true;
     private boolean mPowerSaveEnabled;
     private boolean mBatteryDefenderEnabled;
+    private boolean mIncompatibleCharging;
     private boolean mUseGrayTone;
+    private boolean mBlinkingNeeded;
+    private boolean mDrawBlinkFrame = true;
     private int mGrayToneColor = Color.WHITE;
     private int mFillColor;
     private int mBackgroundLightColor;
@@ -90,6 +99,9 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
     private int mIntrinsicWidth;
     private int mIntrinsicHeight;
     private float mTextMeasuredWidth;
+    private long mChargingAnimationStartMs = -1L;
+    private int mChargingAnimationDurationMs = CHARGING_ANIMATION_WIRED_MS;
+    private int mAnimatedChargingLevel = -1;
 
     public SamsungBatteryMeterDrawable(Context context) {
         mContext = context;
@@ -167,6 +179,14 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
         invalidateSoon();
     }
 
+    public void setIncompatibleCharging(boolean incompatibleCharging) {
+        if (mIncompatibleCharging == incompatibleCharging) {
+            return;
+        }
+        mIncompatibleCharging = incompatibleCharging;
+        invalidateSoon();
+    }
+
     public void setColors(int fillColor, int backgroundColor, int textColor, boolean useGrayTone) {
         mFillColor = fillColor;
         mBackgroundLightColor = backgroundColor;
@@ -181,36 +201,49 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
     }
 
     public void onBatteryLevelChanged(@NonNull SamsungBatteryState batteryState) {
+        final boolean shouldStartChargingAnimation =
+                shouldStartChargingAnimation(mBatteryState, batteryState);
         if (statesEqual(mBatteryState, batteryState)) {
             return;
         }
         mBatteryState = batteryState;
+        if (shouldStartChargingAnimation) {
+            startChargingAnimation(batteryState);
+        }
         resizeDrawable();
         invalidateSoon();
     }
 
     @Override
     public void draw(@NonNull Canvas canvas) {
+        updateBlinkState();
+        if (mBlinkingNeeded && !mDrawBlinkFrame) {
+            scheduleBlinkFrame();
+            return;
+        }
+
         final int level = getDisplayedLevel();
         if (level < 0) {
             return;
         }
 
         final boolean showWarningText = level <= 4 && !shouldDrawOverlayGlyph();
+        final float chargingAnimationProgress = getChargingAnimationProgress();
         final Bitmap bitmap =
                 Bitmap.createBitmap(mIntrinsicWidth, mIntrinsicHeight, Bitmap.Config.ARGB_8888);
         final Canvas workCanvas = new Canvas(bitmap);
 
-        drawBatteryBody(workCanvas, level, showWarningText);
+        drawBatteryBody(workCanvas, level, showWarningText, chargingAnimationProgress);
         if (mShowPercentSetting) {
             drawPercent(workCanvas, level);
         }
         if (shouldDrawOverlayGlyph() || showWarningText) {
-            drawOverlayGlyph(workCanvas, showWarningText);
+            drawOverlayGlyph(workCanvas, showWarningText, chargingAnimationProgress);
         }
 
         canvas.drawBitmap(bitmap, 0f, 0f, null);
         bitmap.recycle();
+        scheduleAnimationFrameIfNeeded(chargingAnimationProgress);
     }
 
     @Override
@@ -256,7 +289,8 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
                 : R.dimen.samsung_status_bar_battery_icon_width_extended;
     }
 
-    private void drawBatteryBody(Canvas canvas, int level, boolean showWarningText) {
+    private void drawBatteryBody(
+            Canvas canvas, int level, boolean showWarningText, float chargingAnimationProgress) {
         final float width = mIntrinsicWidth;
         final float height = mIntrinsicHeight;
         final float radius = mCornerRadius;
@@ -268,7 +302,7 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
             canvas.drawRoundRect(0f, 0f, width, height, radius, radius, mOuterPaint);
         }
 
-        final int fillWidth = getFillWidth(level);
+        final int fillWidth = getFillWidth(level, chargingAnimationProgress);
         if (!mShowPercentSetting && !showWarningText) {
             final Path clip = new Path();
             final float inset = Math.max(1f, mContext.getResources().getDisplayMetrics().density);
@@ -345,13 +379,22 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
         }
     }
 
-    private void drawOverlayGlyph(Canvas canvas, boolean showWarningText) {
+    private void drawOverlayGlyph(
+            Canvas canvas, boolean showWarningText, float chargingAnimationProgress) {
         final int resId;
-        if (mBatteryDefenderEnabled) {
+        if (mIncompatibleCharging) {
+            resId =
+                    mShowPercentSetting
+                            ? R.drawable.stat_sys_battery_charging_error
+                            : R.drawable.stat_sys_battery_charging_error_percentage_off;
+        } else if (mBatteryDefenderEnabled) {
             resId =
                     mShowPercentSetting
                             ? R.drawable.stat_sys_battery_protection
                             : R.drawable.stat_sys_battery_protection_percentage_off;
+        } else if (mBatteryState.chargingType == SamsungBatteryState.CHARGING_TYPE_WIRELESS
+                || mBatteryState.chargingType == SamsungBatteryState.CHARGING_TYPE_DIRECT) {
+            resId = R.drawable.stat_sys_battery_charging_vi;
         } else if (mBatteryState.shouldShowChargingIcon()) {
             resId =
                     mShowPercentSetting
@@ -379,8 +422,21 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
 
         drawable.setTint(showWarningText ? mFixedLowBatteryColor : mTextColor);
         final Rect iconBounds = getChargingIconBounds();
+        final float scale = getChargingGlyphScale(chargingAnimationProgress);
+        final int saveCount = canvas.save();
+        if (scale != 1f) {
+            canvas.scale(scale, scale, iconBounds.exactCenterX(), iconBounds.exactCenterY());
+        }
+        final int alpha =
+                Math.round(
+                        255
+                                * (mBatteryState.shouldShowChargingIcon()
+                                                ? getChargingGlyphAlpha(chargingAnimationProgress)
+                                                : 1f));
+        drawable.setAlpha(alpha);
         drawable.setBounds(iconBounds);
         drawable.draw(canvas);
+        canvas.restoreToCount(saveCount);
     }
 
     private Rect getChargingIconBounds() {
@@ -434,7 +490,14 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
         return mBatteryState.isDirectPowerMode ? 100 : mBatteryState.level;
     }
 
-    private int getFillWidth(int level) {
+    private int getFillWidth(int level, float chargingAnimationProgress) {
+        if (isChargingAnimationActive()) {
+            int animatedLevel =
+                    Math.round(
+                            mAnimatedChargingLevel
+                                    + ((level - mAnimatedChargingLevel) * chargingAnimationProgress));
+            level = Math.max(0, Math.min(100, animatedLevel));
+        }
         if (level >= 96) {
             return mIntrinsicWidth;
         }
@@ -446,6 +509,9 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
 
     private boolean shouldDrawOverlayGlyph() {
         if (mBatteryDefenderEnabled) {
+            return true;
+        }
+        if (mIncompatibleCharging) {
             return true;
         }
         if (mBatteryState.shouldShowChargingIcon()) {
@@ -475,6 +541,105 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
         mMainHandler.post(mInvalidateRunnable);
     }
 
+    private void updateBlinkState() {
+        final boolean shouldBlink =
+                !mBatteryState.isDirectPowerMode
+                        && mBatteryState.batteryStatus == android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING
+                        && (mBatteryState.batteryHealth == android.os.BatteryManager.BATTERY_HEALTH_OVERHEAT
+                                || mBatteryState.batteryHealth
+                                        == android.os.BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE
+                                || mBatteryState.batteryHealth
+                                        == SamsungBatteryState.BATTERY_HEALTH_OVERHEAT_LIMIT
+                                || mBatteryState.batteryHealth == 6);
+        if (!shouldBlink) {
+            mBlinkingNeeded = false;
+            mDrawBlinkFrame = true;
+            mMainHandler.removeCallbacks(mBlinkRunnable);
+            return;
+        }
+        mBlinkingNeeded = true;
+    }
+
+    private void scheduleBlinkFrame() {
+        if (!mBlinkingNeeded) {
+            return;
+        }
+        mMainHandler.removeCallbacks(mBlinkRunnable);
+        mMainHandler.postDelayed(mBlinkRunnable, BLINKING_INTERVAL_MS);
+    }
+
+    private void startChargingAnimation(SamsungBatteryState batteryState) {
+        mChargingAnimationStartMs = android.os.SystemClock.uptimeMillis();
+        switch (batteryState.chargingType) {
+            case SamsungBatteryState.CHARGING_TYPE_WIRELESS:
+                mChargingAnimationDurationMs = CHARGING_ANIMATION_WIRELESS_MS;
+                mAnimatedChargingLevel = 0;
+                break;
+            case SamsungBatteryState.CHARGING_TYPE_DOCK:
+                mChargingAnimationDurationMs = CHARGING_ANIMATION_DOCK_MS;
+                mAnimatedChargingLevel = Math.max(0, batteryState.level - 35);
+                break;
+            case SamsungBatteryState.CHARGING_TYPE_DIRECT:
+                mChargingAnimationDurationMs = CHARGING_ANIMATION_DIRECT_MS;
+                mAnimatedChargingLevel = 0;
+                break;
+            default:
+                mChargingAnimationDurationMs = CHARGING_ANIMATION_WIRED_MS;
+                mAnimatedChargingLevel = Math.max(0, batteryState.level - 20);
+                break;
+        }
+    }
+
+    private boolean shouldStartChargingAnimation(
+            SamsungBatteryState previousState, SamsungBatteryState nextState) {
+        return (!previousState.shouldShowChargingIcon() && nextState.shouldShowChargingIcon())
+                || (previousState.shouldShowChargingIcon()
+                        && nextState.shouldShowChargingIcon()
+                        && previousState.chargingType != nextState.chargingType);
+    }
+
+    private boolean isChargingAnimationActive() {
+        return mChargingAnimationStartMs >= 0 && getChargingAnimationProgress() < 1f;
+    }
+
+    private float getChargingAnimationProgress() {
+        if (mChargingAnimationStartMs < 0) {
+            return 1f;
+        }
+        long elapsed = android.os.SystemClock.uptimeMillis() - mChargingAnimationStartMs;
+        if (elapsed >= mChargingAnimationDurationMs) {
+            mChargingAnimationStartMs = -1L;
+            return 1f;
+        }
+        return elapsed / (float) mChargingAnimationDurationMs;
+    }
+
+    private float getChargingGlyphScale(float progress) {
+        if (!isChargingAnimationActive()) {
+            return 1f;
+        }
+        float amplitude =
+                mBatteryState.chargingType == SamsungBatteryState.CHARGING_TYPE_WIRELESS ? 0.16f : 0.10f;
+        return 1f + (float) Math.sin(progress * Math.PI) * amplitude;
+    }
+
+    private float getChargingGlyphAlpha(float progress) {
+        if (!isChargingAnimationActive()) {
+            return 1f;
+        }
+        float floor =
+                mBatteryState.chargingType == SamsungBatteryState.CHARGING_TYPE_DIRECT ? 0.75f : 0.55f;
+        return floor + ((1f - floor) * progress);
+    }
+
+    private void scheduleAnimationFrameIfNeeded(float progress) {
+        if (!mBlinkingNeeded && progress >= 1f) {
+            return;
+        }
+        mMainHandler.removeCallbacks(mInvalidateRunnable);
+        mMainHandler.postDelayed(mInvalidateRunnable, CHARGING_ANIMATION_FRAME_MS);
+    }
+
     private boolean isRtl() {
         return mContext.getResources().getConfiguration().getLayoutDirection() == 1;
     }
@@ -493,8 +658,19 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
                 && first.batteryHealth == second.batteryHealth
                 && first.batteryOnline == second.batteryOnline
                 && first.isDirectPowerMode == second.isDirectPowerMode
-                && first.miscEvent == second.miscEvent;
+                && first.miscEvent == second.miscEvent
+                && first.chargingType == second.chargingType;
     }
 
     private final Runnable mInvalidateRunnable = this::invalidateSelf;
+    private final Runnable mBlinkRunnable =
+            () -> {
+                if (!mBlinkingNeeded) {
+                    mDrawBlinkFrame = true;
+                    return;
+                }
+                mDrawBlinkFrame = !mDrawBlinkFrame;
+                invalidateSelf();
+                scheduleBlinkFrame();
+            };
 }

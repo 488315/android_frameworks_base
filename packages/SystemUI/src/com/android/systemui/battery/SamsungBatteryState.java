@@ -21,6 +21,11 @@ import android.os.BatteryManager;
 /** Immutable state bag used by the Samsung-style status bar battery renderer. */
 public final class SamsungBatteryState {
     public static final int BATTERY_HEALTH_OVERHEAT_LIMIT = 8;
+    public static final int CHARGING_TYPE_NONE = 0;
+    public static final int CHARGING_TYPE_WIRED = 1;
+    public static final int CHARGING_TYPE_WIRELESS = 2;
+    public static final int CHARGING_TYPE_DOCK = 3;
+    public static final int CHARGING_TYPE_DIRECT = 4;
 
     public final int level;
     public final boolean pluggedIn;
@@ -30,6 +35,7 @@ public final class SamsungBatteryState {
     public final int batteryOnline;
     public final boolean isDirectPowerMode;
     public final int miscEvent;
+    public final int chargingType;
 
     public SamsungBatteryState() {
         this(
@@ -40,7 +46,8 @@ public final class SamsungBatteryState {
                 BatteryManager.BATTERY_HEALTH_UNKNOWN,
                 1,
                 false,
-                0);
+                0,
+                CHARGING_TYPE_NONE);
     }
 
     public SamsungBatteryState(int level, boolean pluggedIn, boolean charging) {
@@ -52,7 +59,8 @@ public final class SamsungBatteryState {
                 BatteryManager.BATTERY_HEALTH_UNKNOWN,
                 1,
                 false,
-                0);
+                0,
+                charging ? CHARGING_TYPE_WIRED : CHARGING_TYPE_NONE);
     }
 
     public SamsungBatteryState(
@@ -63,7 +71,8 @@ public final class SamsungBatteryState {
             int batteryHealth,
             int batteryOnline,
             boolean isDirectPowerMode,
-            int miscEvent) {
+            int miscEvent,
+            int chargingType) {
         this.level = level;
         this.pluggedIn = pluggedIn;
         this.charging = charging;
@@ -72,6 +81,7 @@ public final class SamsungBatteryState {
         this.batteryOnline = batteryOnline;
         this.isDirectPowerMode = isDirectPowerMode;
         this.miscEvent = miscEvent;
+        this.chargingType = chargingType;
     }
 
     public boolean shouldShowChargingIcon() {

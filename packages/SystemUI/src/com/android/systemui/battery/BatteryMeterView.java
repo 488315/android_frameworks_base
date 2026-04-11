@@ -25,6 +25,7 @@ import android.animation.LayoutTransition;
 import android.animation.ObjectAnimator;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -251,15 +252,19 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
 
     public void onBatteryLevelChanged(
             @IntRange(from = 0, to = 100) int level, boolean pluggedIn, boolean charging) {
+        onBatteryLevelChanged(new SamsungBatteryState(level, pluggedIn, charging));
+    }
+
+    public void onBatteryLevelChanged(@NonNull SamsungBatteryState batteryState) {
         boolean wasCharging = isCharging();
-        mPluggedIn = pluggedIn;
-        mCharging = charging;
-        mLevel = level;
+        mPluggedIn = batteryState.pluggedIn;
+        mCharging = batteryState.charging;
+        mLevel = batteryState.level;
         boolean isCharging = isCharging();
-        mSamsungBatteryState = new SamsungBatteryState(level, pluggedIn, isCharging);
+        mSamsungBatteryState = batteryState;
         mSamsungDrawable.onBatteryLevelChanged(mSamsungBatteryState);
         mDrawable.setCharging(isCharging);
-        mDrawable.setBatteryLevel(level);
+        mDrawable.setBatteryLevel(mLevel);
         updatePercentText();
 
         if (isOneUiStyle()) {
@@ -389,8 +394,19 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     void onIsIncompatibleChargingChanged(boolean isIncompatibleCharging) {
         boolean valueChanged = mIsIncompatibleCharging != isIncompatibleCharging;
         mIsIncompatibleCharging = isIncompatibleCharging;
+        mSamsungDrawable.setIncompatibleCharging(isIncompatibleCharging);
         if (valueChanged) {
-            mSamsungBatteryState = new SamsungBatteryState(mLevel, mPluggedIn, isCharging());
+            mSamsungBatteryState =
+                    new SamsungBatteryState(
+                            mLevel,
+                            mPluggedIn,
+                            isCharging(),
+                            mSamsungBatteryState.batteryStatus,
+                            mSamsungBatteryState.batteryHealth,
+                            mSamsungBatteryState.batteryOnline,
+                            mSamsungBatteryState.isDirectPowerMode,
+                            mSamsungBatteryState.miscEvent,
+                            mSamsungBatteryState.chargingType);
             mSamsungDrawable.onBatteryLevelChanged(mSamsungBatteryState);
             if (isOneUiStyle()) {
                 scaleBatteryMeterViews();
@@ -955,6 +971,7 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
         if (isOneUiStyle()) {
             mSamsungDrawable.setPowerSaveEnabled(mPowerSaveEnabled);
             mSamsungDrawable.setBatteryDefenderEnabled(mIsBatteryDefender);
+            mSamsungDrawable.setIncompatibleCharging(mIsIncompatibleCharging);
             mSamsungDrawable.onBatteryLevelChanged(mSamsungBatteryState);
             mBatteryIconView.setImageDrawable(mSamsungDrawable);
             return;

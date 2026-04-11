@@ -144,6 +144,18 @@ public interface BatteryController extends DemoMode,
         default void onBatteryLevelChanged(int level, boolean pluggedIn, boolean charging) {
         }
 
+        default void onBatteryLevelChanged(
+                int level,
+                boolean pluggedIn,
+                boolean charging,
+                int batteryStatus,
+                int batteryHealth,
+                int batteryOnline,
+                boolean isDirectPowerMode,
+                int miscEvent) {
+            onBatteryLevelChanged(level, pluggedIn, charging);
+        }
+
         default void onPowerSaveChanged(boolean isPowerSave) {
         }
 
