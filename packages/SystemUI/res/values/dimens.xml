@@ -167,6 +167,10 @@
     <!-- Original canvas is 24x14. These dimens reflect that ratio, with 12sp height instead  -->
     <dimen name="status_bar_battery_unified_icon_width">20.6sp</dimen>
     <dimen name="status_bar_battery_unified_icon_height">12sp</dimen>
+    <dimen name="drawable_icon_height_battery_percent_off">10dp</dimen>
+    <dimen name="drawable_icon_height_battery_percent_on">9dp</dimen>
+    <dimen name="drawable_icon_width_battery_percent_off">8dp</dimen>
+    <dimen name="drawable_icon_width_battery_percent_on">9dp</dimen>
     <dimen name="samsung_status_bar_battery_icon_additional_width">2dp</dimen>
     <dimen name="samsung_status_bar_battery_icon_gap">1dp</dimen>
     <dimen name="samsung_status_bar_battery_icon_height">16dp</dimen>

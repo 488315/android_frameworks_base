@@ -68,4 +68,5 @@
     <bool name="is_small_screen_landscape">false</bool>
 
     <bool name="volume_dialog_ringer_drawer_should_open_to_the_side">false</bool>
+    <bool name="config_enableBatteryBaseLineAdjustment">false</bool>
 </resources>
