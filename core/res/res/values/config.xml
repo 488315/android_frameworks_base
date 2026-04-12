@@ -204,6 +204,9 @@
          service. Off by default, since the service may not be available on some devices. -->
     <bool name="config_enableProximityService">false</bool>
 
+    <!-- Whether Samsung MDNIE AFC / anti-flicker writes are safe on this device. -->
+    <bool name="config_displayQualitySupportsAfc">true</bool>
+
     <!-- Enable or disable android.companion.virtual.VirtualDeviceManager. Enabled by default. -->
     <bool name="config_enableVirtualDeviceManager">true</bool>
 

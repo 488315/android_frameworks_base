@@ -12,6 +12,7 @@ import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.Message;
 import android.provider.Settings;
 import android.util.Slog;
@@ -82,6 +83,15 @@ final class DisplayQualityController {
     private static final String AFC_OFF = "0 255 255 255 255 255 255 255 255 255 255 255 255";
     private static final String AFC_ON  = "1 128 128 128 128 128 128 128 128 128 128 128 128";
 
+    /**
+     * Last AFC enabled state written to hardware. Initialised to 0 (disabled) which
+     * matches the MDNIE hardware power-up default, so the boot-time write is skipped
+     * when the user setting is also 0. This avoids hanging inside the MDNIE AFC write
+     * handler when the kernel driver busy-waits for a hardware acknowledgement that
+     * never arrives during display-heavy workloads (e.g. 120 Hz video playback).
+     */
+    private int mLastAfcEnabled = 0;
+
     // White balance neutral (SeekBar default: 40 → offset 0)
     private static final int WB_NEUTRAL = 40;
 
@@ -111,32 +121,64 @@ final class DisplayQualityController {
 
     private final Context mContext;
     private final Handler mHandler;
+    private final NodeWriter mNodeWriter;
+    private final boolean mAfcSupported;
 
     boolean mAwake = true;
     /** Current scenario written to IC; used to suppress no-op writes. */
     private int mCurrentScenario = SCENARIO_UI;
 
     DisplayQualityController(Context context) {
+        this(context, createWorkerLooper(), new SysfsNodeWriter(),
+                context.getResources().getBoolean(
+                        com.android.internal.R.bool.config_displayQualitySupportsAfc));
+    }
+
+    DisplayQualityController(Context context, Looper looper, NodeWriter nodeWriter) {
+        this(context, looper, nodeWriter, context.getResources().getBoolean(
+                com.android.internal.R.bool.config_displayQualitySupportsAfc));
+    }
+
+    DisplayQualityController(Context context, Looper looper, NodeWriter nodeWriter,
+            boolean afcSupported) {
         mContext = context;
-        HandlerThread ht = new HandlerThread("DisplayQualityManager");
-        ht.start();
-        mHandler = new Handler(ht.getLooper()) {
-            @Override
-            public void handleMessage(Message msg) {
-                switch (msg.what) {
-                    case MSG_SETTINGS_CHANGED:
-                        handleSettingsChanged();
-                        break;
-                    case MSG_UPDATE_WINDOW:
-                        handleUpdateWindow((WindowState) msg.obj);
-                        break;
-                }
+        mNodeWriter = nodeWriter;
+        mAfcSupported = afcSupported;
+        mHandler = new Handler(looper, msg -> {
+            switch (msg.what) {
+                case MSG_SETTINGS_CHANGED:
+                    handleSettingsChanged();
+                    break;
+                case MSG_UPDATE_WINDOW:
+                    handleUpdateWindow((WindowState) msg.obj);
+                    break;
             }
-        };
+            return true;
+        });
         mHandler.post(() -> {
             applyAllSettings();
             registerSettingsObserver();
         });
+    }
+
+    interface NodeWriter {
+        void write(String path, String value) throws IOException;
+    }
+
+    private static Looper createWorkerLooper() {
+        final HandlerThread ht = new HandlerThread("DisplayQualityManager");
+        ht.start();
+        return ht.getLooper();
+    }
+
+    private static final class SysfsNodeWriter implements NodeWriter {
+        @Override
+        public void write(String path, String value) throws IOException {
+            try (FileOutputStream fos = new FileOutputStream(path)) {
+                fos.write(value.getBytes());
+                fos.flush();
+            }
+        }
     }
 
     /**
@@ -189,8 +231,13 @@ final class DisplayQualityController {
     }
 
     private void handleApplyAfc() {
+        if (!mAfcSupported) {
+            return;
+        }
         final int enabled = Settings.System.getInt(
                 mContext.getContentResolver(), KEY_ANTI_FLICKER, 0);
+        if (mLastAfcEnabled == enabled) return;
+        mLastAfcEnabled = enabled;
         final String cmd = (enabled != 0) ? AFC_ON : AFC_OFF;
         Slog.d(TAG, "afc: " + cmd);
         writeCmdInternal(NODE_AFC, cmd);
@@ -299,9 +346,8 @@ final class DisplayQualityController {
 
     private void writeCmdInternal(String path, String value) {
         if (!mAwake) return;
-        try (FileOutputStream fos = new FileOutputStream(path)) {
-            fos.write(value.getBytes());
-            fos.flush();
+        try {
+            mNodeWriter.write(path, value);
             Slog.v(TAG, "wrote [" + path + "]: " + value);
         } catch (IOException e) {
             Slog.w(TAG, "write failed [" + path + "]: " + e.getMessage());
