@@ -17,6 +17,7 @@
 package com.android.server.am;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+import static org.junit.Assert.assertNotNull;
 
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -96,9 +97,12 @@ public class AppErrorDialogTest {
         AppErrorDialog.Data data = new AppErrorDialog.Data();
         data.proc = new ProcessRecord(mService, mContext.getApplicationInfo(), "name", 12345);
         data.result = new AppErrorResult();
+        data.crashLogText = "example crash log";
 
         AppErrorDialog dialog = new AppErrorDialog(mContext, mService, data);
 
         dialog.create();
+
+        assertNotNull(dialog.findViewById(com.android.internal.R.id.aerr_copy));
     }
 }

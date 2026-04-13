@@ -60,8 +60,8 @@
         android:id="@+id/aerr_copy"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/aerr_copy"
-        android:drawableStart="@drawable/ic_link"
+        android:text="@string/aerr_copy_crash_log"
+        android:drawableStart="@drawable/ic_copy"
         style="@style/aerr_list_item" />
 
     <Button

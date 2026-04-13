@@ -667,6 +667,7 @@ class AppErrors {
             AppErrorDialog.Data data = new AppErrorDialog.Data();
             data.result = result;
             data.proc = r;
+            data.crashLogText = buildCrashLogText(r, timeMillis, longMsg, stackTrace);
 
             // If we can't identify the process or it's already exceeded its crash quota,
             // quit right away without showing a crash dialog.
@@ -751,6 +752,23 @@ class AppErrors {
                 Slog.w(TAG, "bug report receiver dissappeared", e);
             }
         }
+    }
+
+    private static String buildCrashLogText(ProcessRecord r, long timeMillis, String longMsg,
+            String stackTrace) {
+        final StringBuilder builder = new StringBuilder();
+        builder.append("Process: ").append(r != null ? r.processName : "unknown").append('\n');
+        builder.append("Package: ")
+                .append(r != null ? r.info.packageName : "unknown")
+                .append('\n');
+        builder.append("Time: ").append(timeMillis).append('\n');
+        if (longMsg != null) {
+            builder.append("Message: ").append(longMsg).append('\n');
+        }
+        if (stackTrace != null) {
+            builder.append('\n').append(stackTrace);
+        }
+        return builder.toString();
     }
 
     @GuardedBy("mService")

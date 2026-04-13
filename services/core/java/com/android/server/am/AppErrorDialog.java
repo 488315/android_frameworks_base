@@ -20,8 +20,8 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import com.android.internal.util.PastyUtils;
 import com.android.internal.util.PastyUtils.UploadResultCallback;
 
-import android.content.ClipboardManager;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.res.Resources;
 import android.os.Build;
@@ -30,7 +30,8 @@ import android.os.Handler;
 import android.os.Message;
 import android.provider.Settings;
 import android.text.BidiFormatter;
-import android.util.Log;
+import android.text.TextUtils;
+import android.util.Slog;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
@@ -38,7 +39,10 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.lineageos.internal.util.PastyUtils;
+
 final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListener {
+    private static final String TAG = "AppErrorDialog";
 
     private static final String TAG = "AppErrorDialog";
 
@@ -48,7 +52,8 @@ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListen
     private final AppErrorResult mResult;
     private final ProcessRecord mProc;
     private final boolean mIsRestartable;
-    private String mPaste;
+    private final String mCrashLogText;
+    private final String mPastyBaseUrl;
 
     static int CANT_SHOW = -1;
     static int BACKGROUND_USER = -2;
@@ -78,7 +83,8 @@ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListen
         mIsRestartable = (data.taskId != INVALID_TASK_ID || data.isRestartableForService)
                 && Settings.Global.getInt(context.getContentResolver(),
                 Settings.Global.SHOW_RESTART_IN_CRASH_DIALOG, 0) != 0;
-        mPaste = data.paste;
+        mCrashLogText = data.crashLogText;
+        mPastyBaseUrl = context.getString(com.android.internal.R.string.config_pasty_base_url);
         BidiFormatter bidi = BidiFormatter.getInstance();
 
         CharSequence name;
@@ -133,6 +139,7 @@ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListen
         report.setVisibility(hasReceiver ? View.VISIBLE : View.GONE);
         final TextView copy = findViewById(com.android.internal.R.id.aerr_copy);
         copy.setOnClickListener(this);
+        copy.setVisibility(canUploadCrashLog() ? View.VISIBLE : View.GONE);
         final TextView close = findViewById(com.android.internal.R.id.aerr_close);
         close.setOnClickListener(this);
         final TextView appInfo = findViewById(com.android.internal.R.id.aerr_app_info);
@@ -198,7 +205,7 @@ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListen
                 mHandler.obtainMessage(FORCE_QUIT_AND_REPORT).sendToTarget();
                 break;
             case com.android.internal.R.id.aerr_copy:
-                postToPastyAndCopyURL();
+                handleCopyCrashLog();
                 mHandler.obtainMessage(FORCE_QUIT).sendToTarget();
                 break;
             case com.android.internal.R.id.aerr_close:
@@ -215,23 +222,38 @@ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListen
         }
     }
 
-    private void postToPastyAndCopyURL() {
-        // Post to Pasty
-        PastyUtils.upload(mPaste, new UploadResultCallback() {
-            public void onSuccess(String url) {
-                // Copy to clipboard
-                ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                clipboard.setPrimaryClip(ClipData.newPlainText("Log URL", url));
+    private void handleCopyCrashLog() {
+        if (!canUploadCrashLog()) {
+            return;
+        }
 
-                // Show toast
-                Toast.makeText(getContext(), com.android.internal.R.string.url_copy_success, Toast.LENGTH_LONG).show();
-            }
+        PastyUtils.upload(mCrashLogText, mPastyBaseUrl, getContext().getMainExecutor(),
+                new PastyUtils.UploadResultCallback() {
+                    @Override
+                    public void onSuccess(String url) {
+                        final ClipboardManager clipboardManager =
+                                getContext().getSystemService(ClipboardManager.class);
+                        if (clipboardManager != null) {
+                            clipboardManager.setPrimaryClip(ClipData.newPlainText(
+                                    "Crash log URL", url));
+                        }
+                        Toast.makeText(getContext(),
+                                com.android.internal.R.string.aerr_copy_crash_log_success,
+                                Toast.LENGTH_LONG).show();
+                    }
 
-            public void onFail(String message, Exception e) {
-                Toast.makeText(getContext(), com.android.internal.R.string.url_copy_failed, Toast.LENGTH_LONG).show();
-                Log.e(TAG, message, e);
-            }
-        });
+                    @Override
+                    public void onError(Throwable throwable) {
+                        Slog.e(TAG, "Unable to upload crash log", throwable);
+                        Toast.makeText(getContext(),
+                                com.android.internal.R.string.aerr_copy_crash_log_failed,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private boolean canUploadCrashLog() {
+        return mCrashLogText != null && !TextUtils.isEmpty(mPastyBaseUrl);
     }
 
     static class Data {
@@ -240,6 +262,6 @@ final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListen
         boolean repeating;
         ProcessRecord proc;
         boolean isRestartableForService;
-        String paste;
+        String crashLogText;
     }
 }
