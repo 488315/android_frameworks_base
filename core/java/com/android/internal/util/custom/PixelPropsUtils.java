@@ -35,8 +35,6 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemProperties;
 import android.os.UserHandle;
-import android.provider.Settings;
-import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.internal.R;
@@ -48,7 +46,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
@@ -79,7 +76,7 @@ import java.util.regex.Matcher;
  * <ul>
  *   <li>{@code persist.sys.pp} — master pixel-props toggle (default {@code true})</li>
  *   <li>{@code persist.sys.pp.gms} — GMS unstable spoof toggle (default {@code true})</li>
- *   <li>{@code persist.sys.pp.games} — gaming-device spoof toggle (default {@code true})</li>
+ *   <li>{@code persist.sys.gameprops.enabled} — sysprop-driven game spoofing toggle (default {@code false})</li>
  *   <li>{@code persist.sys.disguise_props_for_music_app} — Meizu music spoof (default {@code false})</li>
  * </ul>
  *
@@ -98,7 +95,7 @@ public final class PixelPropsUtils {
 
     private static final String PROP_HOOKS = "persist.sys.pihooks_";
     private static final String SPOOF_PP = "persist.sys.pp";
-    private static final String SPOOF_GAMES = "persist.sys.pp.games";
+    private static final String ENABLE_GAME_PROP_OPTIONS = "persist.sys.gameprops.enabled";
     public static final String SPOOF_GMS = "persist.sys.pp.gms";
 
     private static final String TAG = PixelPropsUtils.class.getSimpleName();
@@ -112,16 +109,6 @@ public final class PixelPropsUtils {
     private static final Map<String, Object> propsToChangeGeneric;
     private static final Map<String, Object> propsToChangeRecentPixel;
     private static final Map<String, Object> propsToChangePixelTablet;
-    private static final Map<String, Object> propsToChangeROG6;
-    private static final Map<String, Object> propsToChangeROG6D;
-    private static final Map<String, Object> propsToChangeLenovoY700;
-    private static final Map<String, Object> propsToChangeOP8P;
-    private static final Map<String, Object> propsToChangeOP9P;
-    private static final Map<String, Object> propsToChangeMI11TP;
-    private static final Map<String, Object> propsToChangeMI13P;
-    private static final Map<String, Object> propsToChangeF5;
-    private static final Map<String, Object> propsToChangeBS4;
-    private static final Map<String, Object> propsToChangeS24U;
     private static final Map<String, Object> propsToChangeMeizu;
     private static final Map<String, ArrayList<String>> propsToKeep;
 
@@ -180,83 +167,6 @@ public final class PixelPropsUtils {
         "com.tencent.qqmusic",
     };
 
-    // Packages to Spoof as ROG Phone 6
-    private static final String[] packagesToChangeROG6 = {
-            "com.ea.gp.fifamobile",
-            "com.gameloft.android.ANMP.GloftA9HM",
-            "com.madfingergames.legends",
-            "com.pearlabyss.blackdesertm",
-            "com.pearlabyss.blackdesertm.gl"
-    };
-
-    // Packages to Spoof as ROG Phone 6D
-    private static final String[] packagesToChangeROG6D = {
-            "com.proxima.dfm"
-    };
-
-    // Packages to Spoof as Lenovo Y700
-    private static final String[] packagesToChangeLenovoY700 = {
-            "com.activision.callofduty.shooter",
-            "com.garena.game.codm",
-            "com.tencent.tmgp.kr.codm",
-            "com.vng.codmvn"
-    };
-
-    // Packages to Spoof as OnePlus 8 Pro
-    private static final String[] packagesToChangeOP8P = {
-            "com.netease.lztgglobal",
-            "com.riotgames.league.wildrift",
-            "com.riotgames.league.wildrifttw",
-            "com.riotgames.league.wildriftvn",
-            "com.riotgames.league.teamfighttactics",
-            "com.riotgames.league.teamfighttacticstw",
-            "com.riotgames.league.teamfighttacticsvn"
-    };
-
-    // Packages to Spoof as OnePlus 9 Pro
-    private static final String[] packagesToChangeOP9P = {
-            "com.epicgames.fortnite",
-            "com.epicgames.portal",
-            "com.tencent.lolm"
-    };
-
-    // Packages to Spoof as Mi 11T Pro
-    private static final String[] packagesToChangeMI11TP = {
-            "com.ea.gp.apexlegendsmobilefps",
-            "com.levelinfinite.hotta.gp",
-            "com.supercell.clashofclans",
-            "com.vng.mlbbvn"
-    };
-
-    // Packages to Spoof as Xiaomi 13 Pro
-    private static final String[] packagesToChangeMI13P = {
-            "com.levelinfinite.sgameGlobal",
-            "com.tencent.tmgp.sgame"
-    };
-
-    // Packages to Spoof as POCO F5
-    private static final String[] packagesToChangeF5 = {
-            "com.dts.freefiremax",
-            "com.dts.freefireth",
-            "com.mobile.legends"
-    };
-
-    // Packages to Spoof as Black Shark 4
-    private static final String[] packagesToChangeBS4 = {
-            "com.proximabeta.mf.uamo"
-    };
-
-    // Packages to Spoof as Samsung S24 Ultra
-    private static final String[] packagesToChangeS24U = {
-            "com.blizzard.diablo.immortal",
-            "com.pubg.imobile",
-            "com.pubg.krmobile",
-            "com.rekoo.pubgm",
-            "com.tencent.ig",
-            "com.tencent.tmgp.pubgmhd",
-            "com.vng.pubgmobile"
-    };
-
     private static final String[] GMS_SPOOF_KEYS = {
         "BRAND", "DEVICE", "DEVICE_INITIAL_SDK_INT", "FINGERPRINT", "ID",
         "MANUFACTURER", "MODEL", "PRODUCT", "RELEASE", "SECURITY_PATCH",
@@ -302,42 +212,6 @@ public final class PixelPropsUtils {
         propsToChangeMeizu.put("DISPLAY", "Flyme");
         propsToChangeMeizu.put("PRODUCT", "meizu_16thPlus_CN");
         propsToChangeMeizu.put("MODEL", "meizu 16th Plus");
-        propsToChangeROG6 = new HashMap<>();
-        propsToChangeROG6.put("BRAND", "asus");
-        propsToChangeROG6.put("MANUFACTURER", "asus");
-        propsToChangeROG6.put("DEVICE", "AI2201");
-        propsToChangeROG6.put("MODEL", "ASUS_AI2201");
-        propsToChangeROG6D = new HashMap<>();
-        propsToChangeROG6D.put("BRAND", "asus");
-        propsToChangeROG6D.put("MANUFACTURER", "asus");
-        propsToChangeROG6D.put("DEVICE", "AI2203_C");
-        propsToChangeROG6D.put("MODEL", "ASUS_AI2203_C");
-        propsToChangeLenovoY700 = new HashMap<>();
-        propsToChangeLenovoY700.put("MODEL", "Lenovo TB-9707F");
-        propsToChangeLenovoY700.put("MANUFACTURER", "lenovo");
-        propsToChangeOP8P = new HashMap<>();
-        propsToChangeOP8P.put("MODEL", "IN2020");
-        propsToChangeOP8P.put("MANUFACTURER", "OnePlus");
-        propsToChangeOP9P = new HashMap<>();
-        propsToChangeOP9P.put("MODEL", "LE2123");
-        propsToChangeOP9P.put("MANUFACTURER", "OnePlus");
-        propsToChangeMI11TP = new HashMap<>();
-        propsToChangeMI11TP.put("MODEL", "2107113SI");
-        propsToChangeMI11TP.put("MANUFACTURER", "Xiaomi");
-        propsToChangeMI13P = new HashMap<>();
-        propsToChangeMI13P.put("BRAND", "Xiaomi");
-        propsToChangeMI13P.put("MANUFACTURER", "Xiaomi");
-        propsToChangeMI13P.put("MODEL", "2210132C");
-        propsToChangeF5 = new HashMap<>();
-        propsToChangeF5.put("MODEL", "23049PCD8G");
-        propsToChangeF5.put("MANUFACTURER", "Xiaomi");
-        propsToChangeBS4 = new HashMap<>();
-        propsToChangeBS4.put("MODEL", "2SM-X706B");
-        propsToChangeBS4.put("MANUFACTURER", "blackshark");
-        propsToChangeS24U = new HashMap<>();
-        propsToChangeS24U.put("BRAND", "SAMSUNG");
-        propsToChangeS24U.put("MANUFACTURER", "samsung");
-        propsToChangeS24U.put("MODEL", "SM-S928B");
     }
 
     public static String getBuildID(String fingerprint) {
@@ -417,7 +291,7 @@ public final class PixelPropsUtils {
      *   <li>GMS unstable → Play Integrity fingerprint via {@link #spoofBuildGms()}</li>
      *   <li>Packages in {@code packagesToChangeRecentPixel} → recent Pixel or Pixel Tablet props</li>
      *   <li>Packages in {@code packagesToChangeMeizu} → Meizu 16th Plus props (opt-in)</li>
-     *   <li>Gaming packages → device-specific props (ROG 6, OnePlus, Xiaomi, etc.)</li>
+     *   <li>Gaming packages → sysprop-driven props via {@link #setGameProps(String)}</li>
      * </ol>
      *
      * <p>Generic props ({@code TYPE=user}, {@code TAGS=release-keys}) are always applied first.
@@ -436,6 +310,7 @@ public final class PixelPropsUtils {
         boolean isMainlineDevice = isPixelDevice && model.matches("Pixel (8|9|10)[a-zA-Z ]*");
         boolean isPixelGmsEnabled = SystemProperties.getBoolean(SPOOF_GMS, true);
         propsToChangeGeneric.forEach((k, v) -> setPropValue(k, v));
+        setGameProps(packageName);
         if (packageName == null || processName == null || packageName.isEmpty()) {
             return;
         }
@@ -483,60 +358,55 @@ public final class PixelPropsUtils {
         }
         if (packageName.equals(PACKAGE_ARCORE)) {
             setPropValue("FINGERPRINT", sDeviceFingerprint);
+        }
+    }
+
+    /**
+     * Reads per-package game prop overrides from system properties of the form
+     * {@code persist.sys.gameprops.<packageName>.<KEY>} and returns a map of
+     * non-empty entries.  Keys checked: BRAND, DEVICE, MANUFACTURER, MODEL,
+     * FINGERPRINT, PRODUCT.
+     *
+     * @param packageName the package whose props should be looked up
+     * @return map of key → value for any keys that have a non-empty sysprop set
+     */
+    private static Map<String, String> getGameProps(String packageName) {
+        Map<String, String> gamePropsToChange = new HashMap<>();
+        String[] keys = {"BRAND", "DEVICE", "MANUFACTURER", "MODEL", "FINGERPRINT", "PRODUCT"};
+        for (String key : keys) {
+            String systemPropertyKey = "persist.sys.gameprops." + packageName + "." + key;
+            String value = SystemProperties.get(systemPropertyKey);
+            if (value != null && !value.isEmpty()) {
+                gamePropsToChange.put(key, value);
+                if (DEBUG) Log.d(TAG, "Got system property: " + systemPropertyKey + " = " + value);
+            }
+        }
+        return gamePropsToChange;
+    }
+
+    /**
+     * Applies sysprop-driven game device spoofing for {@code packageName}.
+     * No-ops when {@link #ENABLE_GAME_PROP_OPTIONS} is {@code false} (the default)
+     * or when no {@code persist.sys.gameprops.<packageName>.*} props are set.
+     *
+     * <p>Called unconditionally from {@link #setProps(Context)} before the null
+     * package check so that the early-return paths do not suppress game spoofing.
+     *
+     * @param packageName the current process's package name; may be null or empty
+     */
+    public static void setGameProps(String packageName) {
+        if (!SystemProperties.getBoolean(ENABLE_GAME_PROP_OPTIONS, false)) {
             return;
-        } else {
-            if (!SystemProperties.getBoolean(SPOOF_GAMES, true))
-                return;
-            if (Arrays.asList(packagesToChangeROG6).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeROG6.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeROG6D).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeROG6D.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeLenovoY700).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeLenovoY700.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeOP8P).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeOP8P.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeOP9P).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeOP9P.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeMI11TP).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeMI11TP.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeMI13P).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeMI13P.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeF5).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeF5.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeBS4).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeBS4.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
-            } else if (Arrays.asList(packagesToChangeS24U).contains(packageName)) {
-                if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
-                for (Map.Entry<String, Object> prop : propsToChangeS24U.entrySet()) {
-                    setPropValue(prop.getKey(), prop.getValue());
-                }
+        }
+        if (packageName == null || packageName.isEmpty()) {
+            return;
+        }
+        Map<String, String> gamePropsToChange = getGameProps(packageName);
+        if (!gamePropsToChange.isEmpty()) {
+            if (DEBUG) Log.d(TAG, "Defining props for: " + packageName);
+            for (Map.Entry<String, String> prop : gamePropsToChange.entrySet()) {
+                if (DEBUG) Log.d(TAG, "Defining " + prop.getKey() + " prop for: " + packageName);
+                setPropValue(prop.getKey(), prop.getValue());
             }
         }
     }
