@@ -133,6 +133,8 @@ public class Sensor {
     private BiometricScheduler<IFingerprint, ISession> getBiometricSchedulerForInit(
             @NonNull GestureAvailabilityDispatcher gestureAvailabilityDispatcher,
             @NonNull LockoutResetDispatcher lockoutResetDispatcher) {
+        final boolean cancelIfNotIdle = mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_fpCancelIfNotIdle);
         return new BiometricScheduler<>(mHandler,
                 BiometricScheduler.sensorTypeFromFingerprintProperties(mSensorProperties),
                 gestureAvailabilityDispatcher,
@@ -178,7 +180,7 @@ public class Sensor {
                         return Sensor.this.getStartUserClient(resultController, sensorId,
                                 newUserId);
                     }
-                });
+                }, cancelIfNotIdle);
     }
 
     private FingerprintStartUserClient getStartUserClient(AidlResponseHandler resultController,

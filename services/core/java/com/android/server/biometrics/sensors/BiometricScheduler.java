@@ -72,6 +72,8 @@ public class BiometricScheduler<T, U> {
     // Number of recent operations to keep in our logs for dumpsys
     protected static final int LOG_NUM_RECENT_OPERATIONS = 50;
 
+    private boolean mCancelIfNotIdle;
+
     /**
      * Unknown sensor type. This should never be used, and is a sign that something is wrong during
      * initialization.
@@ -269,6 +271,17 @@ public class BiometricScheduler<T, U> {
                 currentUserRetriever, userSwitchProvider);
     }
 
+    public BiometricScheduler(@NonNull Handler handler,
+            @SensorType int sensorType,
+            @Nullable GestureAvailabilityDispatcher gestureAvailabilityDispatcher,
+            @NonNull Supplier<Integer> currentUserRetriever,
+            @NonNull UserSwitchProvider<T, U> userSwitchProvider,
+            boolean cancelIfNotIdle) {
+        this(handler, sensorType, gestureAvailabilityDispatcher, currentUserRetriever,
+                userSwitchProvider);
+        mCancelIfNotIdle = cancelIfNotIdle;
+    }
+
     /**
      * Creates a new scheduler.
      *
@@ -352,7 +365,12 @@ public class BiometricScheduler<T, U> {
 
     protected void startNextOperationIfIdle() {
         if (mCurrentOperation != null) {
-            Slog.v(TAG, "Not idle, current operation: " + mCurrentOperation);
+            if (mCancelIfNotIdle && !mCurrentOperation.isFinished()) {
+                Slog.v(TAG, "Not idle, cancelling current operation: " + mCurrentOperation);
+                mCurrentOperation.cancel(mHandler, mInternalCallback);
+            } else {
+                Slog.v(TAG, "Not idle, current operation: " + mCurrentOperation);
+            }
             return;
         }
         if (mPendingOperations.isEmpty()) {

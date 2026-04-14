@@ -141,7 +141,9 @@ public class HidlToAidlSensorAdapter extends Sensor implements IHwBinder.DeathRe
         setLazySession(this::getSession);
         setScheduler(new BiometricScheduler<ISession, AidlSession>(getHandler(),
                 BiometricScheduler.sensorTypeFromFingerprintProperties(getSensorProperties()),
-                gestureAvailabilityDispatcher, () -> mCurrentUserId, getUserSwitchProvider()));
+                gestureAvailabilityDispatcher, () -> mCurrentUserId, getUserSwitchProvider(),
+                getContext().getResources().getBoolean(
+                        com.android.internal.R.bool.config_fpCancelIfNotIdle)));
         mLockoutTracker = new LockoutFrameworkImpl(getContext(),
                 userId -> mLockoutResetDispatcher.notifyLockoutResetCallbacks(
                         getSensorProperties().sensorId), getHandler());
