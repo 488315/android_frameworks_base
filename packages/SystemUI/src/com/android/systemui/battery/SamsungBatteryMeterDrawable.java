@@ -296,15 +296,17 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
         final float radius = mCornerRadius;
 
         if (mShowPercentSetting || showWarningText) {
-            canvas.drawRoundRect(0f, 0f, width, height, radius, radius, mMaskPaint);
             canvas.drawRoundRect(0f, 0f, width, height, radius, radius, mFillBackgroundPaint);
         } else {
             canvas.drawRoundRect(0f, 0f, width, height, radius, radius, mOuterPaint);
         }
 
         final int fillWidth = getFillWidth(level, chargingAnimationProgress);
+        // Always clip drawLevelRect to the pill boundary so the fill corners don't bleed
+        // outside the rounded shape. For percent-off mode, inset by 1dp to preserve the
+        // visible outer stroke; for percent-on mode, clip flush to the pill edge.
+        final Path clip = new Path();
         if (!mShowPercentSetting && !showWarningText) {
-            final Path clip = new Path();
             final float inset = Math.max(1f, mContext.getResources().getDisplayMetrics().density);
             clip.addRoundRect(
                     inset,
@@ -314,13 +316,13 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
                     radius,
                     radius,
                     Path.Direction.CW);
-            canvas.save();
-            canvas.clipPath(clip);
-            drawLevelRect(canvas, fillWidth, height, level);
-            canvas.restore();
         } else {
-            drawLevelRect(canvas, fillWidth, height, level);
+            clip.addRoundRect(0f, 0f, width, height, radius, radius, Path.Direction.CW);
         }
+        canvas.save();
+        canvas.clipPath(clip);
+        drawLevelRect(canvas, fillWidth, height, level);
+        canvas.restore();
     }
 
     private void drawLevelRect(Canvas canvas, int fillWidth, float height, int level) {
