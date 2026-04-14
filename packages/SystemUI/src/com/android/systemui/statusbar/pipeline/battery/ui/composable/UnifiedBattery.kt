@@ -17,8 +17,10 @@
 package com.android.systemui.statusbar.pipeline.battery.ui.composable
 
 import android.graphics.Rect
+import android.widget.ImageView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +51,8 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -58,6 +62,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirstOrNull
+import androidx.compose.ui.viewinterop.AndroidView
+import com.android.systemui.battery.SamsungBatteryMeterDrawable
+import com.android.systemui.battery.SamsungBatteryState
+import com.android.systemui.res.R
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
@@ -657,4 +665,103 @@ private fun getBatteryFrameColor(
         hasGlyphs -> colors.backgroundWithGlyph
         else -> colors.backgroundOnly
     }
+}
+
+/**
+ * Compose wrapper around [SamsungBatteryMeterDrawable] for use when [BatteryRepository.ICON_STYLE_ONE_UI]
+ * is selected in the new status-bar pipeline.
+ *
+ * The drawable owns its own sizing and draws the percent text internally, so no external percent
+ * [BasicText] should be shown alongside this composable.
+ *
+ * Height is derived from [R.dimen.samsung_status_bar_battery_icon_height] (16 dp), NOT from the
+ * AOSP [BatteryViewModel.getStatusBarBatteryHeight] (13 sp). Callers should not apply a height
+ * constraint via [modifier]; it is set internally.
+ */
+@Composable
+fun SamsungBattery(
+    viewModel: BatteryViewModel,
+    isDarkProvider: () -> IsAreaDark,
+    modifier: Modifier = Modifier,
+) {
+    // Samsung drawable sizes itself from samsung_status_bar_battery_icon_height (16 dp), which
+    // differs from the AOSP 13 sp battery height.  Read the same resource so our Compose host
+    // matches the drawable's intrinsic height exactly.
+    val samsungBatteryHeight =
+        with(LocalDensity.current) {
+            LocalContext.current.resources
+                .getDimensionPixelSize(R.dimen.samsung_status_bar_battery_icon_height)
+                .toDp()
+        }
+
+    var bounds by remember { mutableStateOf(Rect()) }
+
+    // Read Compose state here so recomposition is triggered on every relevant change.
+    val level = viewModel.level ?: 0
+    val isCharging = viewModel.isCharging
+    // For One UI the drawable always renders percent inside the icon; there is no
+    // "next to" option. Treat both INSIDE (mode 1) and NEXT_TO (mode 2) as "show".
+    val showPercent =
+        viewModel.isBatteryPercentInsideIconSettingEnabled ||
+            viewModel.isBatteryPercentSettingEnabled
+    val isDark = isDarkProvider().isDarkTheme(bounds)
+    // Colors for fill rect and charging glyph (bolt). Must be read in @Composable scope so
+    // recomposition fires when isDark changes. Without setColors(), mFillColor and mTextColor
+    // both default to Color.WHITE — invisible on a light status bar, and the bolt disappears.
+    val fillColor =
+        if (isDark) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+    val bgColor =
+        if (isDark) 0x66000000.toInt() else 0x99FFFFFF.toInt()
+    // The charging bolt is tinted with textColor. Samsung's firmware uses DST_OUT (transparent
+    // cutout) for the bolt, which visually appears as the inverse of the fill. We emulate that
+    // by tinting the bolt with the opposite of fillColor: BLACK bolt on WHITE fill (dark bar)
+    // or WHITE bolt on BLACK fill (light bar), making it clearly visible in both themes.
+    val boltColor =
+        if (isDark) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+
+    AndroidView(
+        factory = { ctx ->
+            ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageDrawable(SamsungBatteryMeterDrawable(ctx))
+            }
+        },
+        update = { imageView ->
+            val drawable = imageView.drawable as SamsungBatteryMeterDrawable
+            val chargingType =
+                if (isCharging) SamsungBatteryState.CHARGING_TYPE_WIRED
+                else SamsungBatteryState.CHARGING_TYPE_NONE
+            drawable.onBatteryLevelChanged(
+                SamsungBatteryState(
+                    /* level = */ level,
+                    /* pluggedIn = */ isCharging,
+                    /* charging = */ isCharging,
+                    /* batteryStatus = */ 0,
+                    /* batteryHealth = */ 0,
+                    /* batteryOnline = */ 0,
+                    /* isDirectPowerMode = */ false,
+                    /* miscEvent = */ 0,
+                    chargingType,
+                )
+            )
+            drawable.setShowPercentSetting(showPercent)
+            // setColors() must be called before setDarkIntensity() so that updatePaintColors()
+            // (called by setDarkIntensity) uses the correct fill/text colors.
+            drawable.setColors(fillColor, bgColor, boltColor, false)
+            drawable.setDarkIntensity(if (isDark) 1f else 0f)
+        },
+        // Apply the Samsung-specific height first so it overrides any height the caller
+        // may have set.  Caller's modifier (alignment, wrapContentWidth, etc.) is chained
+        // after so those constraints still take effect.
+        modifier =
+            Modifier
+                .height(samsungBatteryHeight)
+                .then(modifier)
+                .onLayoutRectChanged { relativeLayoutBounds ->
+                    bounds =
+                        with(relativeLayoutBounds.boundsInScreen) {
+                            Rect(left, top, right, bottom)
+                        }
+                },
+    )
 }

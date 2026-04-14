@@ -76,15 +76,30 @@ fun BatteryWithPercent(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (viewModel.batteryIconStyle != BatteryRepository.ICON_STYLE_TEXT) {
-            UnifiedBattery(
-                viewModel = viewModel,
-                isDarkProvider = isDarkProvider,
-                modifier = Modifier.height(batteryHeight).wrapContentWidth(),
-            )
+        when (viewModel.batteryIconStyle) {
+            BatteryRepository.ICON_STYLE_ONE_UI -> {
+                // SamsungBattery manages its own height from the samsung_status_bar_battery_icon_height
+                // resource (16 dp phone / 18 dp tablet). Do not pass a height here.
+                SamsungBattery(
+                    viewModel = viewModel,
+                    isDarkProvider = isDarkProvider,
+                    modifier = Modifier.wrapContentWidth(),
+                )
+            }
+            BatteryRepository.ICON_STYLE_TEXT -> {
+                // No icon — percent BasicText below is the only visual.
+            }
+            else -> {
+                UnifiedBattery(
+                    viewModel = viewModel,
+                    isDarkProvider = isDarkProvider,
+                    modifier = Modifier.height(batteryHeight).wrapContentWidth(),
+                )
+            }
         }
 
-        if (showPercent) {
+        // For One UI the drawable renders the percent internally; skip the external text.
+        if (showPercent && viewModel.batteryIconStyle != BatteryRepository.ICON_STYLE_ONE_UI) {
             viewModel.batteryPercent?.let {
                 BasicText(
                     text = it,
