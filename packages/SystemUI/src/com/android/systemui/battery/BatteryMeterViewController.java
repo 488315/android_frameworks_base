@@ -156,6 +156,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                 public void onUserChanged(int newUser, @NonNull Context userContext) {
                     mContentResolver.unregisterContentObserver(mSettingObserver);
                     registerShowBatteryPercentObserver(newUser);
+                    registerBatteryPercentModeObserver(newUser);
                     registerBatteryStyleObserver(newUser);
                     mView.setBatteryStyle(getBatteryStyle(newUser));
                     mView.updateShowPercent();
@@ -200,6 +201,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
         mBatteryController.addCallback(mBatteryStateChangeCallback);
 
         registerShowBatteryPercentObserver(mUserTracker.getUserId());
+        registerBatteryPercentModeObserver(mUserTracker.getUserId());
         registerBatteryStyleObserver(mUserTracker.getUserId());
         mView.setBatteryStyle(getBatteryStyle(mUserTracker.getUserId()));
         registerGlobalBatteryUpdateObserver();
@@ -261,6 +263,15 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                 user);
     }
 
+    private void registerBatteryPercentModeObserver(int user) {
+        mContentResolver.registerContentObserver(
+                LineageSettings.System.getUriFor(
+                        LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT),
+                false,
+                mSettingObserver,
+                user);
+    }
+
     private void registerGlobalBatteryUpdateObserver() {
         mContentResolver.registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.BATTERY_ESTIMATES_LAST_UPDATE_TIME),
@@ -282,7 +293,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                 mView.setBatteryStyle(getBatteryStyle(mUserTracker.getUserId()));
             }
             mView.updateShowPercent();
-            if (TextUtils.equals(uri.getLastPathSegment(),
+            if (uri != null && TextUtils.equals(uri.getLastPathSegment(),
                     Settings.Global.BATTERY_ESTIMATES_LAST_UPDATE_TIME)) {
                 // update the text for sure if the estimate in the cache was updated
                 mView.updatePercentText();

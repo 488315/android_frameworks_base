@@ -19,6 +19,8 @@ import static android.provider.Settings.System.SHOW_BATTERY_PERCENT;
 
 import static com.android.systemui.DejankUtils.whitelistIpcs;
 
+import lineageos.providers.LineageSettings;
+
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.animation.LayoutTransition;
@@ -648,23 +650,20 @@ public class BatteryMeterView extends LinearLayout implements DarkReceiver {
     }
 
     private void updateShowPercentOneUi() {
-        final boolean systemSetting =
-                0 != whitelistIpcs(
+        // Use the Lineage 3-mode percent setting (0=hidden, 1=inside, 2=next-to).
+        // For One UI the percent is always rendered inside the icon, so any non-zero
+        // mode means "show".
+        final int percentMode =
+                whitelistIpcs(
                         () ->
-                                Settings.System.getIntForUser(
+                                LineageSettings.System.getIntForUser(
                                         getContext().getContentResolver(),
-                                        SHOW_BATTERY_PERCENT,
-                                        getContext()
-                                                        .getResources()
-                                                        .getBoolean(
-                                                                com.android.internal.R.bool
-                                                                        .config_defaultBatteryPercentageSetting)
-                                                ? 1
-                                                : 0,
+                                        LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
+                                        0,
                                         UserHandle.USER_CURRENT));
         final boolean shouldShow =
                 !mBatteryStateUnknown
-                        && ((mShowPercentMode != MODE_OFF && systemSetting)
+                        && ((mShowPercentMode != MODE_OFF && percentMode != 0)
                                 || mShowPercentMode == MODE_ON
                                 || mShowPercentMode == MODE_ESTIMATE);
 
