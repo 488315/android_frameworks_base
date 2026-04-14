@@ -21,12 +21,17 @@ import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.IActivityManager;
 import android.content.Context;
-import android.content.pm.PackageInfo;
+import android.content.om.OverlayIdentifier;
+import android.content.om.OverlayInfo;
+import android.content.om.OverlayManager;
+import android.content.om.OverlayManagerTransaction;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.os.UserHandle;
 import android.util.Slog;
 
 import java.util.List;
@@ -194,5 +199,56 @@ public final class Utils {
         }
 
         return needsNav;
+    }
+
+    /**
+     * Enables or disables the named overlay for the current user.
+     *
+     * @param context     context used to obtain {@link OverlayManager}
+     * @param overlayName package name, or {@code "target:overlayName"} for a named overlay
+     * @param enable      {@code true} to enable, {@code false} to disable
+     */
+    public static void toggleOverlay(@NonNull Context context, @NonNull String overlayName,
+            boolean enable) {
+        final OverlayManager overlayManager = context.getSystemService(OverlayManager.class);
+        if (overlayManager == null) {
+            Slog.e(TAG, "OverlayManager is not available");
+            return;
+        }
+        final OverlayIdentifier overlayId = getOverlayID(overlayManager, overlayName);
+        if (overlayId == null) {
+            Slog.e(TAG, "Overlay ID not found for " + overlayName);
+            return;
+        }
+        final OverlayManagerTransaction.Builder transaction =
+                new OverlayManagerTransaction.Builder();
+        transaction.setEnabled(overlayId, enable, UserHandle.USER_CURRENT);
+        try {
+            overlayManager.commit(transaction.build());
+        } catch (SecurityException e) {
+            Slog.e(TAG, "Permission denied toggling overlay: " + overlayName, e);
+        }
+    }
+
+    private static OverlayIdentifier getOverlayID(OverlayManager overlayManager, String name) {
+        try {
+            if (name.contains(":")) {
+                final String[] parts = name.split(":", 2);
+                final List<OverlayInfo> infos =
+                        overlayManager.getOverlayInfosForTarget(parts[0], UserHandle.CURRENT);
+                for (OverlayInfo info : infos) {
+                    if (parts[1].equals(info.getOverlayName())) {
+                        return info.getOverlayIdentifier();
+                    }
+                }
+            } else {
+                final OverlayInfo info =
+                        overlayManager.getOverlayInfo(name, UserHandle.CURRENT);
+                if (info != null) return info.getOverlayIdentifier();
+            }
+        } catch (SecurityException e) {
+            Slog.e(TAG, "Permission denied retrieving overlay ID: " + name, e);
+        }
+        return null;
     }
 }
