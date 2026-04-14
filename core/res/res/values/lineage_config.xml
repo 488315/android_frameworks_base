@@ -23,4 +23,9 @@
          success or failure (e.g. certain Realme fingerprint HALs). -->
     <bool name="config_fpCancelIfNotIdle">false</bool>
 
+    <!-- Whether to force-enable multi-resolution stream configuration for camera.
+         Required by certain vendor camera ports (e.g. OxygenOS/OPlusOS) that rely
+         on the multi-resolution code path regardless of HAL advertisement. -->
+    <bool name="config_forceMultiResolution">false</bool>
+
 </resources>
