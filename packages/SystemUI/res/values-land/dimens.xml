@@ -19,6 +19,16 @@
     <!-- thickness (width) of the navigation bar on phones that require it -->
     <dimen name="navigation_bar_size">@*android:dimen/navigation_bar_width</dimen>
 
+    <!-- Samsung One UI battery: phones in landscape keep the same 16 dp as portrait.
+         Matches Samsung firmware which uses 16 dp on all screen configs. -->
+    <dimen name="samsung_status_bar_battery_icon_height">16dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width">24dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width">26dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width_extended">36dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width_extended">30dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_gap">1dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_additional_width">2dp</dimen>
+
     <dimen name="docked_divider_handle_width">2dp</dimen>
     <dimen name="docked_divider_handle_height">16dp</dimen>
 
