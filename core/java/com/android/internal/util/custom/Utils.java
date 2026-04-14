@@ -14,16 +14,20 @@
  * limitations under the License.
  */
 
-package com.android.internal.util.evolution;
+package com.android.internal.util.custom;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
+import android.app.IActivityManager;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.PowerManager;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.util.Slog;
 
 /**
  * Miscellaneous internal compatibility helpers.
@@ -31,9 +35,35 @@ import android.os.SystemProperties;
  * @hide
  */
 public final class Utils {
+    private static final String TAG = "Utils";
     private static final String NAV_BAR_MODE_OVERRIDE = "qemu.hw.mainkeys";
 
     private Utils() {}
+
+    /**
+     * Kills and restarts the named application process on a background thread.
+     *
+     * @param appName the process name to restart (matched against
+     *                {@link ActivityManager.RunningAppProcessInfo#processName})
+     * @param context a {@link Context} used to obtain the {@link ActivityManager}
+     */
+    public static void restartApp(@NonNull String appName, @NonNull Context context) {
+        new Thread(() -> {
+            try {
+                final ActivityManager am =
+                        (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+                final IActivityManager ams = ActivityManager.getService();
+                for (ActivityManager.RunningAppProcessInfo app : am.getRunningAppProcesses()) {
+                    if (appName.equals(app.processName)) {
+                        ams.killApplicationProcess(app.processName, app.uid);
+                        break;
+                    }
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to restart app: " + appName, e);
+            }
+        }).start();
+    }
 
     /**
      * Returns whether the supplied package exists. For compatibility with existing callers, a
