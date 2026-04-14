@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
+import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryNextToPercentViewModel
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
@@ -94,37 +95,53 @@ fun BatteryWithChargeStatus(
             }
         }
 
-        BatteryCanvas(
-            path = path,
-            innerWidth = viewModel.innerWidth,
-            innerHeight = viewModel.innerHeight,
-            glyphs = viewModel.glyphList,
-            level = viewModel.level,
-            isFull = viewModel.isFull,
-            colorsProvider = colorProvider,
-            modifier =
-                Modifier.height(batteryHeight).align(Alignment.CenterVertically).wrapContentWidth(),
-            contentDescription = viewModel.contentDescription.load() ?: "",
-        )
-        if (shouldShowPercent(showPercentMode, viewModel)) {
-            // The text can just use the Default.fill color, since we don't want to colorize it
-            val colorProducer = {
-                if (isDarkProvider().isDarkTheme(bounds)) {
-                    BatteryColors.DarkTheme.Default.fill
-                } else {
-                    BatteryColors.LightTheme.Default.fill
+        if (viewModel.batteryIconStyle == BatteryRepository.ICON_STYLE_ONE_UI) {
+            // Samsung One UI battery: the drawable renders the icon and percent internally.
+            // Map the caller's ShowPercentMode to the drawable's binary show/hide.
+            // SamsungBattery manages its own height from the samsung_status_bar_battery_icon_height
+            // resource (16 dp phone / 18 dp tablet). Do not pass a height here.
+            SamsungBattery(
+                viewModel = viewModel,
+                isDarkProvider = isDarkProvider,
+                modifier = Modifier.align(Alignment.CenterVertically).wrapContentWidth(),
+            )
+        } else {
+            BatteryCanvas(
+                path = path,
+                innerWidth = viewModel.innerWidth,
+                innerHeight = viewModel.innerHeight,
+                glyphs = viewModel.glyphList,
+                level = viewModel.level,
+                isFull = viewModel.isFull,
+                colorsProvider = colorProvider,
+                modifier =
+                    Modifier.height(batteryHeight)
+                        .align(Alignment.CenterVertically)
+                        .wrapContentWidth(),
+                contentDescription = viewModel.contentDescription.load() ?: "",
+            )
+            if (shouldShowPercent(showPercentMode, viewModel)) {
+                // The text can just use the Default.fill color, since we don't want to colorize it
+                val colorProducer = {
+                    if (isDarkProvider().isDarkTheme(bounds)) {
+                        BatteryColors.DarkTheme.Default.fill
+                    } else {
+                        BatteryColors.LightTheme.Default.fill
+                    }
                 }
-            }
-            val textToShow =
-                if (showPercentMode == ShowPercentMode.PreferEstimate && !viewModel.isCharging) {
-                    viewModel.batteryTimeRemainingEstimate ?: viewModel.batteryPercent
-                } else {
-                    viewModel.batteryPercent
-                }
+                val textToShow =
+                    if (
+                        showPercentMode == ShowPercentMode.PreferEstimate && !viewModel.isCharging
+                    ) {
+                        viewModel.batteryTimeRemainingEstimate ?: viewModel.batteryPercent
+                    } else {
+                        viewModel.batteryPercent
+                    }
 
-            textToShow?.let {
-                Spacer(modifier.width(4.dp))
-                BasicText(text = it, color = colorProducer, style = textStyle)
+                textToShow?.let {
+                    Spacer(modifier.width(4.dp))
+                    BasicText(text = it, color = colorProducer, style = textStyle)
+                }
             }
         }
     }
