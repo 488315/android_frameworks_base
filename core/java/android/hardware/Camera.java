@@ -1756,6 +1756,28 @@ public class Camera {
     }
 
     /**
+     * Send a vendor- or device-specific command to the camera HAL.
+     *
+     * <p>Command numbers below 1000 are reserved for platform-defined commands and will be
+     * rejected. Vendor extensions should use values of 1000 or above.</p>
+     *
+     * @param cmd  vendor-defined command number (must be &gt;= 1000)
+     * @param arg1 first command argument
+     * @param arg2 second command argument
+     * @throws IllegalArgumentException if {@code cmd} is less than 1000
+     * @throws RuntimeException if the HAL returns an error for the command
+     * @hide
+     */
+    public final void sendVendorCommand(int cmd, int arg1, int arg2) {
+        if (cmd < 1000) {
+            throw new IllegalArgumentException("Command numbers must be at least 1000");
+        }
+        _sendVendorCommand(cmd, arg1, arg2);
+    }
+
+    private native final void _sendVendorCommand(int cmd, int arg1, int arg2);
+
+    /**
      * Callback interface for zoom changes during a smooth zoom operation.
      *
      * @see #setZoomChangeListener(OnZoomChangeListener)
