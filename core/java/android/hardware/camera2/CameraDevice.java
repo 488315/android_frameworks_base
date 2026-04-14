@@ -1405,6 +1405,23 @@ public abstract class CameraDevice implements AutoCloseable {
     public abstract void close();
 
     /**
+     * Sets the vendor stream configuration mode to be ORed into the upper 16 bits of the
+     * operating mode passed to the HAL when a capture session is configured. This allows
+     * Qualcomm-based vendor HALs to select a specific sensor mode (e.g. a high-frame-rate
+     * mode) that cannot be expressed through the standard session-type values.
+     *
+     * <p>The value takes effect on the next call to
+     * {@link #createCaptureSession(android.hardware.camera2.params.SessionConfiguration)} and
+     * remains set until changed. Pass {@code 0} to restore the default behaviour.</p>
+     *
+     * @param mode vendor-defined mode index placed in bits [31:16] of the HAL operating mode
+     * @throws CameraAccessException if the camera device is no longer connected or has
+     *                               encountered a fatal error
+     * @hide
+     */
+    public abstract void setVendorStreamConfigMode(int mode) throws CameraAccessException;
+
+    /**
      * Checks whether a particular {@link SessionConfiguration} is supported by the camera device.
      *
      * <p>This method performs a runtime check of a given {@link SessionConfiguration}. The result
