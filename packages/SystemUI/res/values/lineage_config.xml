@@ -76,4 +76,7 @@
 
     <!-- Whether to play turbulence noise after clicking the play button -->
     <bool name="config_turbulenceNoise">true</bool>
+
+    <!-- Charging info current divider; set to 1000 if the HAL reports µA instead of mA -->
+    <integer name="config_currentInfoDivider" translatable="false">1000</integer>
 </resources>
