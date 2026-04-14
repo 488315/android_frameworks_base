@@ -31,4 +31,13 @@
 
     <!-- Whether to force-enable multi-resolution stream configuration for camera -->
     <java-symbol type="bool" name="config_forceMultiResolution" />
+
+    <!-- Launcher package/component lists for system launcher identification -->
+    <java-symbol type="array" name="config_launcherComponents" />
+    <java-symbol type="array" name="config_launcherPackages" />
+
+    <!-- Bypass whitelist arrays -->
+    <java-symbol type="array" name="config_fgsTypeValidationBypassPackages" />
+    <java-symbol type="array" name="config_alarmManagerValidationBypassPackages" />
+    <java-symbol type="array" name="config_broadcaseReceiverValidationBypassPackages" />
 </resources>
