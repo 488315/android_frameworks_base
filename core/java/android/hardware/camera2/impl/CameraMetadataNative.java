@@ -638,7 +638,7 @@ public class CameraMetadataNative implements Parcelable {
             return marshaler.unmarshal(buffer);
         } catch (IllegalArgumentException e) {
             Log.w(TAG, "getBase: invalid key " + key.getName(), e);
-            return null;
+                return null;
         }
     }
 
