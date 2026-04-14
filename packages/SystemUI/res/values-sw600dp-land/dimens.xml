@@ -17,6 +17,16 @@
 -->
 <resources>
 
+    <!-- Samsung One UI battery: tablets in landscape keep the same scaled-up size as portrait.
+         The status bar height is identical in both orientations on sw600dp+ devices. -->
+    <dimen name="samsung_status_bar_battery_icon_height">18dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width">27dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width">29dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width_extended">40dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width_extended">34dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_gap">1dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_additional_width">2dp</dimen>
+
     <!-- keyguard-->
     <dimen name="keyguard_indication_margin_bottom">25dp</dimen>
     <dimen name="ambient_indication_margin_bottom">115dp</dimen>

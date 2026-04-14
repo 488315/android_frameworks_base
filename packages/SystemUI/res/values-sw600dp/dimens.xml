@@ -28,6 +28,17 @@
     <dimen name="status_bar_icons_padding_top">2dp</dimen>
     <dimen name="status_bar_battery_end_padding">4dp</dimen>
 
+    <!-- Samsung One UI battery icon: scale up 1.125× (18/16) for tablet screens.
+         Samsung firmware uses 16 dp on all configs, but a slightly larger icon
+         better fills the status bar on sw600dp+ devices (Tab S9 = sw813dp). -->
+    <dimen name="samsung_status_bar_battery_icon_height">18dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width">27dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width">29dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_max_width_extended">40dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_width_extended">34dp</dimen>
+    <!-- gap and additional_width stay at the phone values; they are visual spacing, not icons -->
+    <dimen name="samsung_status_bar_battery_icon_gap">1dp</dimen>
+    <dimen name="samsung_status_bar_battery_icon_additional_width">2dp</dimen>
 
     <dimen name="status_bar_padding_end">0dp</dimen>
 
