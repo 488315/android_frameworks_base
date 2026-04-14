@@ -81,4 +81,7 @@
     <string-array name="device_configs_override" translatable="false">
     </string-array>
 
+    <!-- Display color inversion availability -->
+    <bool name="config_displayInversionAvailable">true</bool>
+
 </resources>
