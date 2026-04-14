@@ -15,6 +15,7 @@
  */
 package android.hardware.camera2.impl;
 
+import android.app.ActivityThread;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
@@ -28,6 +29,7 @@ import android.hardware.camera2.utils.TaskSingleDrainer;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.util.Log;
 import android.view.Surface;
 
@@ -130,6 +132,29 @@ public class CameraCaptureSessionImpl extends CameraCaptureSession
             mClosed = true; // do not fire any other callbacks, do not allow any other work
             Log.e(TAG, mIdString + "Failed to create capture session; configuration failed");
             mConfigureSuccess = false;
+        }
+
+        setSkipUnconfigure();
+    }
+
+    /**
+     * Sets {@link #mSkipUnconfigure} if the current package is listed in the
+     * {@code vendor.camera.skip_unconfigure.packagelist} system property. This allows vendor
+     * camera applications that depend on the camera remaining configured between sessions to
+     * opt out of the standard unconfigure path.
+     */
+    private void setSkipUnconfigure() {
+        final String packageListProp = SystemProperties.get(
+                "vendor.camera.skip_unconfigure.packagelist", "");
+        if (packageListProp.isEmpty()) {
+            return;
+        }
+        final String packageName = ActivityThread.currentOpPackageName();
+        if (packageName == null) {
+            return;
+        }
+        if (Arrays.asList(packageListProp.split(",")).contains(packageName)) {
+            mSkipUnconfigure = true;
         }
     }
 
