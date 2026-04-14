@@ -28,4 +28,26 @@
          on the multi-resolution code path regardless of HAL advertisement. -->
     <bool name="config_forceMultiResolution">false</bool>
 
+    <!-- Launcher component and package lists used to identify system launchers
+         for permission bypass purposes. -->
+    <string-array name="config_launcherComponents">
+        <item>com.google.android.apps.nexuslauncher/com.android.quickstep.RecentsActivity</item>
+        <item>com.android.launcher3/com.android.quickstep.RecentsActivity</item>
+    </string-array>
+
+    <string-array name="config_launcherPackages">
+        <item>com.google.android.apps.nexuslauncher</item>
+        <item>com.android.launcher3</item>
+    </string-array>
+
+    <!-- Packages exempt from foreground service type validation. Empty by default;
+         device overlays may add entries for apps with known-good FGS usage. -->
+    <string-array name="config_fgsTypeValidationBypassPackages" translatable="false"/>
+
+    <!-- Packages exempt from alarm manager validation. -->
+    <string-array name="config_alarmManagerValidationBypassPackages" translatable="false"/>
+
+    <!-- Packages exempt from broadcast receiver export validation. -->
+    <string-array name="config_broadcaseReceiverValidationBypassPackages" translatable="false"/>
+
 </resources>
