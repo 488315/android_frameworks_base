@@ -124,6 +124,10 @@ public class CameraDeviceImpl extends CameraDevice
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     static final long CHECK_PARAMS_IN_IS_SESSION_CONFIGURATION_SUPPORTED = 320741775;
 
+    // Vendor stream configuration mode; placed in bits [31:16] of the HAL operating mode.
+    // Protected by mInterfaceLock.
+    private int mVendorStreamConfigMode = 0;
+
     // TODO: guard every function with if (!mRemoteDevice) check (if it was closed)
     private ICameraDeviceUserWrapper mRemoteDevice;
     private boolean mRemoteDeviceInit = false;
@@ -598,6 +602,14 @@ public class CameraDeviceImpl extends CameraDevice
 
     }
 
+    @Override
+    public void setVendorStreamConfigMode(int mode) throws CameraAccessException {
+        synchronized (mInterfaceLock) {
+            checkIfCameraClosedOrInError();
+            mVendorStreamConfigMode = mode;
+        }
+    }
+
     /**
      * Attempt to configure the input and outputs; the device goes to idle and then configures the
      * new input and outputs if possible.
@@ -712,6 +724,7 @@ public class CameraDeviceImpl extends CameraDevice
                 }
 
                 int offlineStreamIds[];
+                operatingMode |= (mVendorStreamConfigMode << 16);
                 if (sessionParams != null) {
                     offlineStreamIds = mRemoteDevice.endConfigure(operatingMode,
                             sessionParams.getNativeCopy(), createSessionStartTime);
