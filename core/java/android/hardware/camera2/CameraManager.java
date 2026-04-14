@@ -852,7 +852,20 @@ public final class CameraManager {
                 new HashMap<String, CameraCharacteristics>();
         Set<String> physicalCameraIds = chars.getPhysicalCameraIds();
         for (String physicalCameraId : physicalCameraIds) {
-            CameraCharacteristics physicalChars = getCameraCharacteristics(physicalCameraId);
+            CameraCharacteristics physicalChars;
+            try {
+                physicalChars = getCameraCharacteristics(physicalCameraId);
+            } catch (Exception e) {
+                final String fallbackId = SystemProperties.get(
+                        "persist.sys.camera.fallback_id_" + physicalCameraId);
+                if (fallbackId.isEmpty()) {
+                    throw e;
+                }
+                Log.w(TAG, "Could not retrieve camera " + physicalCameraId + " characteristics", e);
+                Log.i(TAG, "Trying fallback camera " + fallbackId);
+                // if this also fails, exception will be thrown
+                physicalChars = getCameraCharacteristics(fallbackId);
+            }
             physicalIdsToChars.put(physicalCameraId, physicalChars);
         }
         return physicalIdsToChars;
@@ -2489,6 +2502,9 @@ public final class CameraManager {
                 List<String> cameraIds = new ArrayList<>();
                 boolean exposeAuxCamera = Camera.shouldExposeAuxCamera();
                 int size = exposeAuxCamera ? mDeviceStatus.size() : 2;
+                if (mDeviceStatus.size() < size) {
+                    size = mDeviceStatus.size();
+                }
                 for (int i = 0; i < size; i++) {
                     int status = mDeviceStatus.valueAt(i);
                     DeviceCameraInfo info = mDeviceStatus.keyAt(i);
@@ -2539,6 +2555,12 @@ public final class CameraManager {
         }
 
         private static void sortCameraIds(String[] cameraIds) {
+            // Check if the cameraIds array is null to avoid NullPointerException
+            if (cameraIds == null) {
+                Log.e("CameraManagerGlobal", "Camera ID array is null");
+                return;
+            }
+
             // The sort logic must match the logic in
             // libcameraservice/common/CameraProviderManager.cpp::getAPI1CompatibleCameraDeviceIds
             Arrays.sort(cameraIds, new Comparator<String>() {
@@ -2816,6 +2838,20 @@ public final class CameraManager {
                     throw new IllegalArgumentException("cameraId was null");
                 }
 
+                /* Force to expose only two cameras
+                 * if the package name does not falls in this bucket
+                 */
+                boolean exposeAuxCamera = Camera.shouldExposeAuxCamera();
+                if (exposeAuxCamera == false) {
+                    try {
+                        if (Integer.parseInt(cameraId) >= 2) {
+                            throw new IllegalArgumentException("invalid cameraId");
+                        }
+                    } catch (NumberFormatException e) {
+                        // Non-numeric camera IDs (e.g. logical cameras) are always allowed
+                    }
+                }
+
                 ICameraService cameraService = getCameraService();
                 if (cameraService == null) {
                     throw new CameraAccessException(CameraAccessException.CAMERA_DISCONNECTED,
@@ -3074,9 +3110,15 @@ public final class CameraManager {
         }
 
         private void onStatusChangedLocked(int status, DeviceCameraInfo info) {
-            if (!Camera.shouldExposeAuxCamera() && Integer.parseInt(info.mCameraId) >= 2) {
-                Log.w(TAG, String.format("Ignoring status update of camera %d", info.mDeviceId));
-                return;
+            if (!Camera.shouldExposeAuxCamera()) {
+                try {
+                    if (Integer.parseInt(info.mCameraId) >= 2) {
+                        Log.w(TAG, String.format("Ignoring status update of camera %d", info.mDeviceId));
+                        return;
+                    }
+                } catch (NumberFormatException e) {
+                    // Non-numeric camera IDs are always allowed
+                }
             }
 
             if (DEBUG) {
@@ -3237,6 +3279,21 @@ public final class CameraManager {
                 Log.v(TAG, String.format(
                         "Camera id %s has torch status changed to 0x%x for device %d",
                         info.mCameraId, status, info.mDeviceId));
+            }
+
+            /* Force to ignore the aux or composite camera torch status update
+             * if the package name does not falls in this bucket
+             */
+            boolean exposeAuxCamera = Camera.shouldExposeAuxCamera();
+            if (exposeAuxCamera == false) {
+                try {
+                    if (Integer.parseInt(info.mCameraId) >= 2) {
+                        Log.w(TAG, "ignore the torch status update of camera: " + info.mCameraId);
+                        return;
+                    }
+                } catch (NumberFormatException e) {
+                    // Non-numeric camera IDs are always allowed
+                }
             }
 
             if (!validTorchStatus(status)) {
