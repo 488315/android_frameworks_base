@@ -44,4 +44,14 @@
     <!-- Packages exempt from broadcast receiver export validation. -->
     <string-array name="config_broadcaseReceiverValidationBypassPackages" translatable="false"/>
 
+    <!-- Device config overrides applied globally across all namespaces on boot.
+         Each entry must follow the format: namespace/key=value -->
+    <string-array name="global_device_configs_override" translatable="false">
+    </string-array>
+
+    <!-- Device-specific device config overrides applied on boot.
+         Each entry must follow the format: namespace/key=value -->
+    <string-array name="device_configs_override" translatable="false">
+    </string-array>
+
 </resources>
