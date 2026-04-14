@@ -1743,7 +1743,11 @@ public class Camera {
                     } catch (RemoteException e) {
                         Log.e(TAG, "Audio service is unavailable for queries");
                     }
-                    _enableShutterSound(false);
+                    try {
+                        _enableShutterSound(false);
+                    } catch (RuntimeException e) {
+                        Log.e(TAG, "Couldn't disable shutter sound", e);
+                    }
                 } else {
                     enableShutterSound(mShutterSoundEnabledFromApp);
                 }
