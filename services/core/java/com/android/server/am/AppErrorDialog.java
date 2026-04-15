@@ -44,8 +44,6 @@ import org.lineageos.internal.util.PastyUtils;
 final class AppErrorDialog extends BaseErrorDialog implements View.OnClickListener {
     private static final String TAG = "AppErrorDialog";
 
-    private static final String TAG = "AppErrorDialog";
-
     private final ActivityManagerService mService;
     private final ActivityManagerGlobalLock mProcLock;
     private final Data mData;
