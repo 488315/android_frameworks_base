@@ -70,8 +70,6 @@ public class BiometricScheduler<T, U> {
 
     private static final String TAG = "BiometricScheduler";
 
-    private boolean mCancel;
-
     // Number of recent operations to keep in our logs for dumpsys
     protected static final int LOG_NUM_RECENT_OPERATIONS = 50;
 
@@ -286,8 +284,6 @@ public class BiometricScheduler<T, U> {
                         ServiceManager.getService(Context.BIOMETRIC_SERVICE)),
                 LOG_NUM_RECENT_OPERATIONS);
 
-        mCancel = context.getResources().getBoolean(
-                com.android.internal.R.bool.config_fpCancelIfNotIdle);
     }
 
     /**
@@ -362,10 +358,7 @@ public class BiometricScheduler<T, U> {
 
     protected void startNextOperationIfIdle() {
         if (mCurrentOperation != null) {
-            if (mCancel && !mCurrentOperation.isFinished()) {
-                Slog.v(TAG, "Not idle, cancelling current operation: " + mCurrentOperation);
-                mCurrentOperation.cancel(mHandler, mInternalCallback);
-            } else {
+            if (!mCurrentOperation.isFinished()) {
                 Slog.v(TAG, "Not idle, current operation: " + mCurrentOperation);
                 return;
             }
