@@ -6979,6 +6979,7 @@ public final class Settings {
         public static final String SCREEN_OFF_ANIMATION = "screen_off_animation";
 
         /**
+||||||| parent of c46cb6854ccf (fwb: Screen off animations [1/2])
          * @hide
          */
         public static final String UDFPS_ANIM_STYLE = "udfps_anim_style";
@@ -7157,7 +7158,7 @@ public final class Settings {
         @Readable
         public static final String LOCKSCREEN_CHARGING_TIME = "lockscreen_charging_time";
 
-       /**
+        /**
          * Whether to enable Smart Pixels
          * @hide
          */
@@ -7601,7 +7602,6 @@ public final class Settings {
         @Readable
         public static final String FLASHLIGHT_ON_CALL_RATE = "flashlight_on_call_rate";
 
-        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *
