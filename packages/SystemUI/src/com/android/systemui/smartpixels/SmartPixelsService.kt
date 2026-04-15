@@ -32,10 +32,13 @@ import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
+import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import javax.inject.Inject
 
 class SmartPixelsService @Inject constructor(
     @Main private val handler: Handler,
+    private val headsUpManager: HeadsUpManager,
 ) : Service() {
 
     private lateinit var windowManager: WindowManager
@@ -47,6 +50,12 @@ class SmartPixelsService @Inject constructor(
     private var shiftCount = 0
     private var settingsObserver: SettingsObserver? = null
     private var powerSaveReceiver: PowerSaveReceiver? = null
+
+    private val headsUpListener = object : OnHeadsUpChangedListener {
+        override fun onHeadsUpStateChanged(entry: Any, isHeadsUp: Boolean) {
+            overlayView?.setHeadsUpVisible(headsUpManager.hasPinnedHeadsUp())
+        }
+    }
 
     // ── Layout params ─────────────────────────────────────────────────────────
 
@@ -74,6 +83,7 @@ class SmartPixelsService @Inject constructor(
         powerSaveReceiver = PowerSaveReceiver().also {
             registerReceiver(it, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
         }
+        headsUpManager.addListener(headsUpListener)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -86,6 +96,7 @@ class SmartPixelsService @Inject constructor(
         cancelShift()
         settingsObserver?.unobserve()
         powerSaveReceiver?.let { unregisterReceiver(it) }
+        headsUpManager.removeListener(headsUpListener)
         super.onDestroy()
     }
 
@@ -101,21 +112,44 @@ class SmartPixelsService @Inject constructor(
     private fun isEffectivelyEnabled(): Boolean {
         val explicitlyOn = Settings.System.getInt(resolver, Settings.System.SMART_PIXELS_ENABLE, 0) != 0
         val onPowerSave = Settings.System.getInt(resolver, Settings.System.SMART_PIXELS_ON_POWER_SAVE, 0) != 0
-        return explicitlyOn || (onPowerSave && powerManager.isPowerSaveMode)
+        val privacyOn = Settings.System.getInt(resolver, SMART_PIXELS_PRIVACY_ENABLE, 0) != 0
+        return explicitlyOn || (onPowerSave && powerManager.isPowerSaveMode) || privacyOn
     }
 
     private fun showOverlay() {
         val patternIndex = Settings.System.getInt(
             resolver, Settings.System.SMART_PIXELS_PATTERN, SmartPixelsView.DEFAULT_PATTERN)
+        val alpha = Settings.System.getInt(
+            resolver, SMART_PIXELS_PRIVACY_INTENSITY, 255)
+        val maskNotifs = Settings.System.getInt(
+            resolver, SMART_PIXELS_PRIVACY_NOTIF_MASK, 0) != 0
+        val isSecure = Settings.System.getInt(
+            resolver, SMART_PIXELS_PRIVACY_SECURE, 0) != 0
+
+        updateLayoutParams(isSecure)
+
         if (overlayView == null) {
             val view = SmartPixelsView(this)
-            view.applyPattern(patternIndex, 0, 0)
+            view.applyPattern(patternIndex, 0, 0, alpha)
+            view.setPrivacyOptions(maskNotifs)
+            view.setHeadsUpVisible(headsUpManager.hasPinnedHeadsUp())
             windowManager.addView(view, layoutParams)
             overlayView = view
             shiftCount = 0
-            scheduleShift(patternIndex)
+            scheduleShift(patternIndex, alpha)
         } else {
-            overlayView?.applyPattern(patternIndex, 0, 0)
+            overlayView?.applyPattern(patternIndex, 0, 0, alpha)
+            overlayView?.setPrivacyOptions(maskNotifs)
+            overlayView?.setHeadsUpVisible(headsUpManager.hasPinnedHeadsUp())
+            windowManager.updateViewLayout(overlayView, layoutParams)
+        }
+    }
+
+    private fun updateLayoutParams(isSecure: Boolean) {
+        if (isSecure) {
+            layoutParams.flags = layoutParams.flags or WindowManager.LayoutParams.FLAG_SECURE
+        } else {
+            layoutParams.flags = layoutParams.flags and WindowManager.LayoutParams.FLAG_SECURE.inv()
         }
     }
 
@@ -127,7 +161,7 @@ class SmartPixelsService @Inject constructor(
         overlayView = null
     }
 
-    private fun scheduleShift(patternIndex: Int) {
+    private fun scheduleShift(patternIndex: Int, alpha: Int) {
         cancelShift()
         val timeoutMinutes = Settings.System.getInt(
             resolver, Settings.System.SMART_PIXELS_SHIFT_TIMEOUT, SmartPixelsView.DEFAULT_SHIFT_TIMEOUT)
@@ -136,7 +170,7 @@ class SmartPixelsService @Inject constructor(
         shiftRunnable = object : Runnable {
             override fun run() {
                 shiftCount++
-                overlayView?.shiftPattern(patternIndex, shiftCount)
+                overlayView?.shiftPattern(patternIndex, shiftCount, alpha)
                 handler.postDelayed(this, delayMs)
             }
         }.also { handler.postDelayed(it, delayMs) }
@@ -155,6 +189,10 @@ class SmartPixelsService @Inject constructor(
             Settings.System.getUriFor(Settings.System.SMART_PIXELS_ON_POWER_SAVE),
             Settings.System.getUriFor(Settings.System.SMART_PIXELS_PATTERN),
             Settings.System.getUriFor(Settings.System.SMART_PIXELS_SHIFT_TIMEOUT),
+            Settings.System.getUriFor(SMART_PIXELS_PRIVACY_ENABLE),
+            Settings.System.getUriFor(SMART_PIXELS_PRIVACY_INTENSITY),
+            Settings.System.getUriFor(SMART_PIXELS_PRIVACY_NOTIF_MASK),
+            Settings.System.getUriFor(SMART_PIXELS_PRIVACY_SECURE),
         )
 
         fun observe() = uris.forEach { resolver.registerContentObserver(it, false, this) }
@@ -163,13 +201,32 @@ class SmartPixelsService @Inject constructor(
         override fun onChange(selfChange: Boolean, uri: Uri?) {
             val patternIndex = Settings.System.getInt(
                 resolver, Settings.System.SMART_PIXELS_PATTERN, SmartPixelsView.DEFAULT_PATTERN)
+            val alpha = Settings.System.getInt(
+                resolver, SMART_PIXELS_PRIVACY_INTENSITY, 255)
+            val maskNotifs = Settings.System.getInt(
+                resolver, SMART_PIXELS_PRIVACY_NOTIF_MASK, 0) != 0
+            val isSecure = Settings.System.getInt(
+                resolver, SMART_PIXELS_PRIVACY_SECURE, 0) != 0
+
             when (uri) {
                 Settings.System.getUriFor(Settings.System.SMART_PIXELS_PATTERN) -> {
-                    overlayView?.applyPattern(patternIndex, 0, 0)
-                    scheduleShift(patternIndex)
+                    overlayView?.applyPattern(patternIndex, 0, 0, alpha)
+                    scheduleShift(patternIndex, alpha)
                 }
                 Settings.System.getUriFor(Settings.System.SMART_PIXELS_SHIFT_TIMEOUT) -> {
-                    scheduleShift(patternIndex)
+                    scheduleShift(patternIndex, alpha)
+                }
+                Settings.System.getUriFor(SMART_PIXELS_PRIVACY_INTENSITY) -> {
+                    overlayView?.applyPattern(patternIndex, 0, 0, alpha)
+                }
+                Settings.System.getUriFor(SMART_PIXELS_PRIVACY_NOTIF_MASK) -> {
+                    overlayView?.setPrivacyOptions(maskNotifs)
+                }
+                Settings.System.getUriFor(SMART_PIXELS_PRIVACY_SECURE) -> {
+                    updateLayoutParams(isSecure)
+                    if (overlayView != null) {
+                        windowManager.updateViewLayout(overlayView, layoutParams)
+                    }
                 }
                 else -> updateOverlay()
             }
@@ -186,5 +243,9 @@ class SmartPixelsService @Inject constructor(
 
     companion object {
         private const val TAG = "SmartPixelsService"
+        private const val SMART_PIXELS_PRIVACY_ENABLE = "smart_pixels_privacy_enable"
+        private const val SMART_PIXELS_PRIVACY_INTENSITY = "smart_pixels_privacy_intensity"
+        private const val SMART_PIXELS_PRIVACY_NOTIF_MASK = "smart_pixels_privacy_notif_mask"
+        private const val SMART_PIXELS_PRIVACY_SECURE = "smart_pixels_privacy_secure"
     }
 }
