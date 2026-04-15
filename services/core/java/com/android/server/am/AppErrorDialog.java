@@ -17,8 +17,6 @@
 package com.android.server.am;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
-import com.android.internal.util.PastyUtils;
-import com.android.internal.util.PastyUtils.UploadResultCallback;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
