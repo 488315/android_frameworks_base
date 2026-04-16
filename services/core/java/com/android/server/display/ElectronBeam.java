@@ -96,6 +96,7 @@ final class ElectronBeam implements ScreenStateAnimator {
     private int mDisplayLayerStack; // layer stack associated with primary display
     private int mDisplayWidth;      // real width, not rotated
     private int mDisplayHeight;     // real height, not rotated
+    private int mDisplayRotation;   // current display rotation
     private SurfaceSession mSurfaceSession;
     private SurfaceControl mSurfaceControl;
     private Surface mSurface;
@@ -167,6 +168,16 @@ final class ElectronBeam implements ScreenStateAnimator {
         mDisplayLayerStack = displayInfo.layerStack;
         mDisplayWidth = displayInfo.getNaturalWidth();
         mDisplayHeight = displayInfo.getNaturalHeight();
+        mDisplayRotation = displayInfo.rotation;
+
+        // For GL modes (CRT/scale), use logical (rotation-aware) dimensions so the
+        // squish animation collapses toward a horizontal line in the current orientation,
+        // not the natural portrait orientation.
+        if (mMode != MODE_FADE && isRotatedDisplay()) {
+            int tmp = mDisplayWidth;
+            mDisplayWidth = mDisplayHeight;
+            mDisplayHeight = tmp;
+        }
 
         final boolean isWideColor = displayInfo.colorMode == Display.COLOR_MODE_DISPLAY_P3;
         // Set mPrepared here so if initialization fails, resources can be cleaned up.
@@ -189,8 +200,12 @@ final class ElectronBeam implements ScreenStateAnimator {
             return true;
         }
 
+        // For GL modes we already use logical dimensions, so pass ROTATION_0 to avoid
+        // a second rotation of the texture coordinates.
+        final int effectiveRotation = (mMode != MODE_FADE) ? Surface.ROTATION_0
+                : displayInfo.rotation;
         if (!(createEglContext(isProtected) && createEglSurface(isProtected, isWideColor)
-                && setScreenshotTextureAndSetViewport(hardwareBuffer, displayInfo.rotation))) {
+                && setScreenshotTextureAndSetViewport(hardwareBuffer, effectiveRotation))) {
             dismiss();
             return false;
         }
@@ -638,8 +653,11 @@ final class ElectronBeam implements ScreenStateAnimator {
             mSurface = new Surface();
             mSurface.copyFrom(mSurfaceControl);
 
+            // For GL modes the surface is already sized to logical (rotation-aware) dimensions,
+            // so we must not apply an additional rotation transform.
+            final boolean bypassRotation = (mMode != MODE_FADE);
             mSurfaceLayout = new NaturalSurfaceLayout(mDisplayManagerInternal,
-                    mDisplayId, mSurfaceControl);
+                    mDisplayId, mSurfaceControl, bypassRotation);
             mSurfaceLayout.onDisplayTransaction(mTransaction);
             mTransaction.apply();
         }
@@ -888,16 +906,24 @@ final class ElectronBeam implements ScreenStateAnimator {
      * callback can be invoked on any thread, not necessarily the thread that
      * owns the electron beam.
      */
+    /** Returns true when the display is rotated 90° or 270° from its natural orientation. */
+    private boolean isRotatedDisplay() {
+        return mDisplayRotation == Surface.ROTATION_90
+                || mDisplayRotation == Surface.ROTATION_270;
+    }
+
     private static final class NaturalSurfaceLayout implements DisplayTransactionListener {
         private final DisplayManagerInternal mDisplayManagerInternal;
         private final int mDisplayId;
         private SurfaceControl mSurfaceControl;
+        private final boolean mBypassRotation;
 
         public NaturalSurfaceLayout(DisplayManagerInternal displayManagerInternal,
-                int displayId, SurfaceControl surfaceControl) {
+                int displayId, SurfaceControl surfaceControl, boolean bypassRotation) {
             mDisplayManagerInternal = displayManagerInternal;
             mDisplayId = displayId;
             mSurfaceControl = surfaceControl;
+            mBypassRotation = bypassRotation;
             mDisplayManagerInternal.registerDisplayTransactionListener(this);
         }
 
@@ -919,6 +945,15 @@ final class ElectronBeam implements ScreenStateAnimator {
                 if (displayInfo == null) {
                     // displayInfo can be null if the associated display has been removed. There
                     // is a delay between the display being removed and ElectronBeam being dismissed.
+                    return;
+                }
+
+                if (mBypassRotation) {
+                    // GL modes already use logical (rotation-aware) dimensions — place the
+                    // surface at the origin with an identity transform so no extra rotation
+                    // is applied on top of the geometry we rendered.
+                    t.setPosition(mSurfaceControl, 0, 0);
+                    t.setMatrix(mSurfaceControl, 1, 0, 0, 1);
                     return;
                 }
 
