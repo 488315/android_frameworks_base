@@ -19,6 +19,7 @@ package com.android.systemui.biometrics;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FINGERPRINT;
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_REAR;
+import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_OPTICAL;
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UNKNOWN;
 import static android.view.Display.INVALID_DISPLAY;
 
@@ -319,8 +320,10 @@ public class AuthController implements
                 }
             });
             mUdfpsController.setAuthControllerUpdateUdfpsLocation(this::updateUdfpsLocation);
-            mUdfpsController.setUdfpsDisplayMode(new UdfpsDisplayMode(mContext, mExecution,
-                    this, mUdfpsLogger.get()));
+            final boolean isOptical = mUdfpsProps.get(0).sensorType == TYPE_UDFPS_OPTICAL;
+            mUdfpsController.setUdfpsDisplayMode(isOptical
+                    ? new SamsungOpticalUdfpsController(mContext)
+                    : new UdfpsDisplayMode(mContext, mExecution, this, mUdfpsLogger.get()));
             mUdfpsBounds = mUdfpsProps.get(0).getLocation().getRect();
         }
         mSidefpsProps = !sidefpsProps.isEmpty() ? sidefpsProps : null;
