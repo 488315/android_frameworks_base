@@ -58,16 +58,12 @@ import java.nio.file.Files;
  *   nits  = 1.644 * bl − (bl ≤ 128 ? 0.23*bl − 2.0 : (255 − bl) * 0.215)
  *   alpha = clamp(1 − pow(nits / SENSOR_NITS, 0.5405), 0, MAX_MASK_ALPHA)
  * </pre>
- * where {@code bl} is the raw 0-255 backlight value and {@code SENSOR_NITS} is the calibrated
- * optical sensor illumination target (525 nits, sourced from HAL {@code semGetSensorData}).
+ * where {@code bl} is the raw 0-255 backlight value and {@code SENSOR_NITS} is read from
+ * {@code config_udfpsSensorNits} (device overlay, e.g. 525 for gts9wifi).
  */
 public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
 
     private static final String TAG = "SamsungOpticalUdfps";
-
-    // Target nits for the optical sensor illumination (from HAL semGetSensorData "lightColor").
-    // Default 525.0f matches Samsung's FingerprintSensorInfo fallback.
-    private static final float SENSOR_NITS_FOR_OPTICAL = 525.0f;
 
     // Maximum mask alpha, capped to avoid fully blocking the sensor channel.
     private static final float MAX_MASK_ALPHA = 0.93f;
@@ -82,12 +78,10 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
     // WakeLock timeout covers one capture cycle (~300 ms) with headroom.
     private static final long WAKE_LOCK_TIMEOUT_MS = 600L;
 
-    // Panel sysfs node: write target nits to boost the mask area for optical capture.
-    // Value 319 = mMaxBrightness default from SemUdfpsOpticalHelper (semGetSensorData "brightness").
-    // Write "319" on enable, "0" on disable.
+    // Panel sysfs node: write target nits (from config_udfpsMaskBrightnessNits overlay) to boost
+    // the mask area for optical capture. Write "0" on disable.
     private static final String MASK_BRIGHTNESS_PATH =
             "/sys/class/lcd/panel/mask_brightness";
-    private static final String MASK_BRIGHTNESS_ON  = "319";
     private static final String MASK_BRIGHTNESS_OFF = "0";
 
     // Read-only panel feedback node: non-zero when panel HBM boost is active.
@@ -101,6 +95,10 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
     private final Context mContext;
     private final boolean mMaskBrightnessSupported;
     private final boolean mActualMaskBrightnessSupported;
+
+    // Read from device overlay at construction time.
+    private final int mMaskBrightnessNits;   // config_udfpsMaskBrightnessNits  (e.g. 319)
+    private final float mSensorNits;         // config_udfpsSensorNits           (e.g. 525)
 
     @Nullable private View mMaskView;
     @Nullable private FileObserver mBrightnessObserver;

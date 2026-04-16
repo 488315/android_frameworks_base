@@ -722,6 +722,20 @@
          when the device supports an under-display fingerprint sensor -->
     <integer name="config_udfpsDeviceEntryIconLongPress" translatable="false">100</integer>
 
+    <!-- Samsung optical UDFPS: target nits value written to
+         /sys/class/lcd/panel/mask_brightness to boost the sensor area during capture.
+         Sourced from ISemDisplaySolutionManager.getFingerPrintBacklightValue() with the
+         sensor brightness nits as input. Set to 0 to disable the sysfs write entirely.
+         Device overlay should set this to the panel-specific value (e.g. 319 for S6E3XA2). -->
+    <integer name="config_udfpsMaskBrightnessNits" translatable="false">0</integer>
+
+    <!-- Samsung optical UDFPS: calibrated illumination target nits for the optical sensor.
+         Used in the mask alpha formula: alpha = 1 - pow(panel_nits / sensor_nits, 0.5405).
+         Sourced from HAL semGetSensorData("lightColor"). Default 0 disables Samsung alpha path
+         and falls back to AOSP UdfpsController behaviour.
+         Device overlay should set this to the sensor-specific value (e.g. 525 for gts9wifi). -->
+    <integer name="config_udfpsSensorNits" translatable="false">0</integer>
+
     <!-- package name of a built-in camera app to use to restrict implicit intent resolution
          when the double-press power gesture is used. Ignored if empty. -->
     <string translatable="false" name="config_cameraGesturePackage"></string>
