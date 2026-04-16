@@ -398,6 +398,9 @@ public final class SamsungBatteryMeterDrawable extends Drawable {
                 || mBatteryState.chargingType == SamsungBatteryState.CHARGING_TYPE_DIRECT) {
             resId = R.drawable.stat_sys_battery_charging_vi;
         } else if (mBatteryState.shouldShowChargingIcon()) {
+            if (getDisplayedLevel() >= 100) {
+                return; // hide bolt when battery is full
+            }
             resId =
                     mShowPercentSetting
                             ? R.drawable.stat_sys_battery_charging
