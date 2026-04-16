@@ -47,12 +47,6 @@ public class BootReceiver extends BroadcastReceiver {
             mContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(
                     Settings.Secure.SHOW_FPS_OVERLAY),
                     false, this);
-            mContext.getContentResolver().registerContentObserver(Settings.System.getUriFor(
-                    Settings.System.SMART_PIXELS_ENABLE),
-                    false, this);
-            mContext.getContentResolver().registerContentObserver(Settings.System.getUriFor(
-                    Settings.System.SMART_PIXELS_ON_POWER_SAVE),
-                    false, this);
             update();
         }
 
@@ -64,8 +58,6 @@ public class BootReceiver extends BroadcastReceiver {
         public void update() {
             Intent cpuinfo = new Intent(mContext, com.android.systemui.CPUInfoService.class);
             Intent fpsinfo = new Intent(mContext, com.android.systemui.FPSInfoService.class);
-            Intent smartpixels = new Intent(mContext,
-                    com.android.systemui.smartpixels.SmartPixelsService.class);
             if (Settings.Secure.getInt(mContext.getContentResolver(), Settings.Secure.SHOW_CPU_OVERLAY, 0) != 0) {
                 mContext.startService(cpuinfo);
             } else {
@@ -76,17 +68,6 @@ public class BootReceiver extends BroadcastReceiver {
             } else {
                 mContext.stopService(fpsinfo);
     	    }
-            final boolean smartPixelsOn =
-                    Settings.System.getInt(mContext.getContentResolver(),
-                            Settings.System.SMART_PIXELS_ENABLE, 0) != 0;
-            final boolean smartPixelsOnSave =
-                    Settings.System.getInt(mContext.getContentResolver(),
-                            Settings.System.SMART_PIXELS_ON_POWER_SAVE, 0) != 0;
-            if (smartPixelsOn || smartPixelsOnSave) {
-                mContext.startService(smartpixels);
-            } else {
-                mContext.stopService(smartpixels);
-            }
         }
     }
 

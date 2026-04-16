@@ -20,7 +20,6 @@ import android.app.Service;
 
 import com.android.systemui.CPUInfoService;
 import com.android.systemui.FPSInfoService;
-import com.android.systemui.smartpixels.SmartPixelsService;
 import com.android.systemui.SystemUIService;
 import com.android.systemui.communal.widgets.GlanceableHubWidgetManagerService;
 import com.android.systemui.doze.DozeService;
@@ -110,15 +109,9 @@ public abstract class DefaultServiceBinder {
     @ClassKey(FPSInfoService.class)
     public abstract Service bindFPSInfoService(FPSInfoService service);
 
-    /** Inject into FPSInfoService */
+    /** Inject into CPUInfoService */
     @Binds
     @IntoMap
     @ClassKey(CPUInfoService.class)
     public abstract Service bindCPUInfoService(CPUInfoService service);
-
-    /** Inject into SmartPixelsService */
-    @Binds
-    @IntoMap
-    @ClassKey(SmartPixelsService.class)
-    public abstract Service bindSmartPixelsService(SmartPixelsService service);
 }
