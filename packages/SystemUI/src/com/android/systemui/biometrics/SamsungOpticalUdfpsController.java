@@ -27,6 +27,8 @@ import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
 
+import com.android.systemui.res.R;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -112,16 +114,23 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
         mContext = context;
         mWindowManager = context.getSystemService(WindowManager.class);
         mPowerManager = context.getSystemService(PowerManager.class);
-        mMaskBrightnessSupported = new File(MASK_BRIGHTNESS_PATH).exists();
+        mMaskBrightnessNits = context.getResources().getInteger(
+                R.integer.config_udfpsMaskBrightnessNits);
+        mSensorNits = context.getResources().getInteger(
+                R.integer.config_udfpsSensorNits);
+        mMaskBrightnessSupported = mMaskBrightnessNits > 0
+                && new File(MASK_BRIGHTNESS_PATH).exists();
         mActualMaskBrightnessSupported = new File(ACTUAL_MASK_BRIGHTNESS_PATH).exists();
         Log.d(TAG, "mask_brightness=" + mMaskBrightnessSupported
+                + " maskNits=" + mMaskBrightnessNits
+                + " sensorNits=" + mSensorNits
                 + " actual_mask_brightness=" + mActualMaskBrightnessSupported);
     }
 
     @Override
     public void enable(@Nullable Runnable onEnabled) {
         mEnabled = true;
-        writeMaskBrightness(MASK_BRIGHTNESS_ON);
+        writeMaskBrightness(String.valueOf(mMaskBrightnessNits));
         mCurrentBrightness = readBacklight();
         startBrightnessObserver();
         startActualMaskObserver();
@@ -307,10 +316,10 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
         float alpha;
         if (nits <= 0f) {
             alpha = MAX_MASK_ALPHA;
-        } else if (nits >= SENSOR_NITS_FOR_OPTICAL) {
+        } else if (mSensorNits <= 0f || nits >= mSensorNits) {
             alpha = 0f;
         } else {
-            alpha = 1.0f - (float) Math.pow(nits / SENSOR_NITS_FOR_OPTICAL, 0.5405);
+            alpha = 1.0f - (float) Math.pow(nits / mSensorNits, 0.5405);
             alpha = Math.min(MAX_MASK_ALPHA, Math.max(0f, alpha));
         }
 
