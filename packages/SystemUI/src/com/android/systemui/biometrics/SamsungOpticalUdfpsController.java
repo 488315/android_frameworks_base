@@ -28,6 +28,7 @@ import android.view.View;
 import android.view.WindowManager;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -40,14 +41,19 @@ import java.nio.file.Files;
  * {@code Session::onPointerUp}. This controller handles only the framework-side responsibilities:
  *
  * <ol>
+ *   <li>Writes {@code /sys/class/lcd/panel/mask_brightness} to boost the panel mask area to the
+ *       optical sensor target nits (319 nits, from HAL {@code semGetSensorData("brightness")}) so
+ *       the sensor receives adequate illumination during capture.
+ *   <li>Watches {@code /sys/class/lcd/panel/actual_mask_brightness} (read-only panel feedback) to
+ *       confirm when the hardware HBM boost is active and extend the wake lock if needed.
  *   <li>A full-screen dimming mask overlay whose alpha is computed from the current backlight
  *       brightness using the same formula as Samsung's {@code UdfpsMaskWindow}. This prevents the
  *       optical camera from being overexposed by ambient panel light during capture.
- *   <li>A {@link PowerManager.WakeLock} held briefly during capture to prevent the display from
- *       dimming or turning off mid-authentication.
+ *   <li>A {@link PowerManager.WakeLock} held during capture to prevent the display from dimming
+ *       or turning off mid-authentication.
  * </ol>
  *
- * <p>Alpha formula (reversed-engineered from Samsung's {@code UdfpsMaskWindow.updateBackgroundColor}):
+ * <p>Alpha formula (reverse-engineered from Samsung's {@code UdfpsMaskWindow.updateBackgroundColor}):
  * <pre>
  *   nits  = 1.644 * bl − (bl ≤ 128 ? 0.23*bl − 2.0 : (255 − bl) * 0.215)
  *   alpha = clamp(1 − pow(nits / SENSOR_NITS, 0.5405), 0, MAX_MASK_ALPHA)
@@ -76,13 +82,29 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
     // WakeLock timeout covers one capture cycle (~300 ms) with headroom.
     private static final long WAKE_LOCK_TIMEOUT_MS = 600L;
 
+    // Panel sysfs node: write target nits to boost the mask area for optical capture.
+    // Value 319 = mMaxBrightness default from SemUdfpsOpticalHelper (semGetSensorData "brightness").
+    // Write "319" on enable, "0" on disable.
+    private static final String MASK_BRIGHTNESS_PATH =
+            "/sys/class/lcd/panel/mask_brightness";
+    private static final String MASK_BRIGHTNESS_ON  = "319";
+    private static final String MASK_BRIGHTNESS_OFF = "0";
+
+    // Read-only panel feedback node: non-zero when panel HBM boost is active.
+    // Mirrors Samsung's DisplayStateManager FileObserver on actual_mask_brightness.
+    private static final String ACTUAL_MASK_BRIGHTNESS_PATH =
+            "/sys/class/lcd/panel/actual_mask_brightness";
+
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     private final WindowManager mWindowManager;
     private final PowerManager mPowerManager;
     private final Context mContext;
+    private final boolean mMaskBrightnessSupported;
+    private final boolean mActualMaskBrightnessSupported;
 
     @Nullable private View mMaskView;
     @Nullable private FileObserver mBrightnessObserver;
+    @Nullable private FileObserver mActualMaskObserver;
     @Nullable private PowerManager.WakeLock mWakeLock;
 
     private int mCurrentBrightness = BACKLIGHT_DEFAULT;
@@ -92,13 +114,19 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
         mContext = context;
         mWindowManager = context.getSystemService(WindowManager.class);
         mPowerManager = context.getSystemService(PowerManager.class);
+        mMaskBrightnessSupported = new File(MASK_BRIGHTNESS_PATH).exists();
+        mActualMaskBrightnessSupported = new File(ACTUAL_MASK_BRIGHTNESS_PATH).exists();
+        Log.d(TAG, "mask_brightness=" + mMaskBrightnessSupported
+                + " actual_mask_brightness=" + mActualMaskBrightnessSupported);
     }
 
     @Override
     public void enable(@Nullable Runnable onEnabled) {
         mEnabled = true;
+        writeMaskBrightness(MASK_BRIGHTNESS_ON);
         mCurrentBrightness = readBacklight();
         startBrightnessObserver();
+        startActualMaskObserver();
         showMaskView();
         acquireWakeLock();
         if (onEnabled != null) {
@@ -110,8 +138,10 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
     public void disable(@Nullable Runnable onDisabled) {
         mEnabled = false;
         stopBrightnessObserver();
+        stopActualMaskObserver();
         removeMaskView();
         releaseWakeLock();
+        writeMaskBrightness(MASK_BRIGHTNESS_OFF);
         if (onDisabled != null) {
             onDisabled.run();
         }
@@ -146,6 +176,69 @@ public class SamsungOpticalUdfpsController implements UdfpsDisplayModeProvider {
         if (mBrightnessObserver != null) {
             mBrightnessObserver.stopWatching();
             mBrightnessObserver = null;
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // actual_mask_brightness – hardware HBM feedback
+    // -------------------------------------------------------------------------
+
+    /**
+     * Watches {@code actual_mask_brightness} (read-only, written by the panel driver) for MODIFY
+     * events. A non-zero value confirms HBM is active on the sensor area. Mirrors Samsung's
+     * {@code DisplayStateManager} FileObserver logic.
+     */
+    private void startActualMaskObserver() {
+        if (!mActualMaskBrightnessSupported || mActualMaskObserver != null) return;
+        mActualMaskObserver = new FileObserver(
+                new File(ACTUAL_MASK_BRIGHTNESS_PATH), FileObserver.MODIFY) {
+            @Override
+            public void onEvent(int event, @Nullable String path) {
+                final boolean hbmActive = isHbmActive();
+                mMainHandler.post(() -> onActualMaskBrightnessChanged(hbmActive));
+            }
+        };
+        mActualMaskObserver.startWatching();
+    }
+
+    private void stopActualMaskObserver() {
+        if (mActualMaskObserver != null) {
+            mActualMaskObserver.stopWatching();
+            mActualMaskObserver = null;
+        }
+    }
+
+    private boolean isHbmActive() {
+        try {
+            byte[] data = Files.readAllBytes(new File(ACTUAL_MASK_BRIGHTNESS_PATH).toPath());
+            String val = new String(data, StandardCharsets.UTF_8).trim();
+            return !val.isEmpty() && !val.equals("0");
+        } catch (IOException e) {
+            Log.w(TAG, "isHbmActive: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void onActualMaskBrightnessChanged(boolean hbmActive) {
+        Log.d(TAG, "onActualMaskBrightnessChanged: hbmActive=" + hbmActive);
+        if (!mEnabled) return;
+        if (hbmActive) {
+            // Panel confirmed HBM boost is active – extend wake lock to cover capture.
+            acquireWakeLock();
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // mask_brightness – panel HBM boost control
+    // -------------------------------------------------------------------------
+
+    private void writeMaskBrightness(String value) {
+        if (!mMaskBrightnessSupported) return;
+        try (FileOutputStream fos = new FileOutputStream(MASK_BRIGHTNESS_PATH)) {
+            fos.write(value.getBytes(StandardCharsets.UTF_8));
+            Log.d(TAG, "writeMaskBrightness: " + value);
+        } catch (IOException e) {
+            Log.e(TAG, "writeMaskBrightness failed: " + e.getMessage());
         }
     }
 
