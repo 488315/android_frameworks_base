@@ -112,6 +112,11 @@ public class SmartPixelsService extends Service {
         draw.setTargetDensity(metrics.densityDpi);
         view.setBackground(draw);
 
+        // Set alpha below 0.80 to prevent InputDispatcher from treating this overlay
+        // as occluding touches to windows below it. This fixes the touchscreen issue
+        // where touches were being dropped as "untrusted" due to opaque occlusion.
+        view.setAlpha(0.75f);
+
         WindowManager.LayoutParams params = getLayoutParams();
         params.privateFlags |= PRIVATE_FLAG_TRUSTED_OVERLAY;
 
@@ -226,11 +231,27 @@ public class SmartPixelsService extends Service {
     }
 
     private void updateSettings() {
-        mPattern = Settings.System.getIntForUser(
+        int pattern = Settings.System.getIntForUser(
                 mContext.getContentResolver(), Settings.System.SMART_PIXELS_PATTERN,
                 5, UserHandle.USER_CURRENT);
-        mShiftTimeout = Settings.System.getIntForUser(
+        if (pattern < 0 || pattern >= Grids.Patterns.length) {
+            pattern = 5;
+            Settings.System.putIntForUser(mContext.getContentResolver(),
+                    Settings.System.SMART_PIXELS_PATTERN, pattern, UserHandle.USER_CURRENT);
+            Log.w(LOG, "Invalid smart_pixels_pattern value; reset to default (5)");
+        }
+        mPattern = pattern;
+
+        int shiftTimeout = Settings.System.getIntForUser(
                 mContext.getContentResolver(), Settings.System.SMART_PIXELS_SHIFT_TIMEOUT,
-                4, UserHandle.USER_CURRENT);
+                11, UserHandle.USER_CURRENT);
+        if (shiftTimeout < 0 || shiftTimeout >= Grids.ShiftTimeouts.length) {
+            shiftTimeout = 11;
+            Settings.System.putIntForUser(mContext.getContentResolver(),
+                    Settings.System.SMART_PIXELS_SHIFT_TIMEOUT, shiftTimeout,
+                    UserHandle.USER_CURRENT);
+            Log.w(LOG, "Invalid smart_pixels_shift_timeout value; reset to default (11)");
+        }
+        mShiftTimeout = shiftTimeout;
     }
 }

@@ -43,7 +43,7 @@ class AodBatterySection
 @Inject
 constructor(
     @ShadeDisplayAware private val context: Context,
-    private val batteryViewModelFactory: BatteryViewModel.Factory,
+    private val batteryViewModelFactory: BatteryViewModel.BasedOnUserSetting.Factory,
     private val shadeDarkIconInteractor: ShadeDarkIconInteractor,
     private val secureSettings: SecureSettings,
     private val shadeModeInteractor: ShadeModeInteractor,
@@ -73,7 +73,7 @@ constructor(
         secureSettings.registerContentObserverForUserSync(
             SHOW_AOD_ELEMENTS_SETTING,
             false,
-            settingObserver,
+            settingObserver!!,
             UserHandle.USER_ALL,
         )
 

@@ -169,10 +169,14 @@ constructor(
                 ConstraintSet.START,
                 smartspaceHorizontalPadding,
             )
+            // When the clock is centered full-width (no notifications in split-shade),
+            // the advisory must also span full width — not just the left half — so it
+            // stays in the same horizontal zone as the clock.
             connect(
                 sharedR.id.bc_smartspace_view,
                 ConstraintSet.END,
-                if (keyguardSmartspaceViewModel.isFullWidthShade.value) {
+                if (keyguardSmartspaceViewModel.isFullWidthShade.value ||
+                    keyguardClockViewModel.clockShouldBeCentered.value) {
                     ConstraintSet.PARENT_ID
                 } else {
                     R.id.split_shade_guideline
@@ -258,21 +262,30 @@ constructor(
                         context.resources.getDimensionPixelSize(R.dimen.smartspace_padding_vertical),
                     )
 
+                    // Anchor date to the same horizontal bounds as bc_smartspace_view rather
+                    // than to the clock view itself. Anchoring to the clock caused the date
+                    // to overflow the guideline when clockShouldBeCentered=true (full-width
+                    // clock, no notifications), placing the date 180px into the right panel.
                     connect(
                         sharedR.id.date_smartspace_view_large,
                         ConstraintSet.START,
-                        ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE,
+                        ConstraintSet.PARENT_ID,
                         ConstraintSet.START,
+                        dateWeatherPaddingStart,
                     )
+                    val dateEndAnchor =
+                        if (keyguardSmartspaceViewModel.isFullWidthShade.value ||
+                            keyguardClockViewModel.clockShouldBeCentered.value) {
+                            ConstraintSet.PARENT_ID
+                        } else {
+                            R.id.split_shade_guideline
+                        }
                     connect(
                         sharedR.id.date_smartspace_view_large,
                         ConstraintSet.END,
-                        ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE,
+                        dateEndAnchor,
                         ConstraintSet.END,
-                    )
-                    setHorizontalChainStyle(
-                        sharedR.id.date_smartspace_view_large,
-                        ConstraintSet.CHAIN_PACKED,
+                        smartspaceHorizontalPadding,
                     )
                 } else {
                     if (dateWeatherBelowSmallClock || !dateWeatherBelowLargeClock) {

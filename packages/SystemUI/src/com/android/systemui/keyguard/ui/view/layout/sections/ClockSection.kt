@@ -196,8 +196,26 @@ constructor(
         val guideline =
             if (keyguardClockViewModel.clockShouldBeCentered.value) PARENT_ID
             else R.id.split_shade_guideline
+        // In split-shade landscape the clock must share a left edge with bc_smartspace_view.
+        // With no margin and default bias=0.5 the clock centers in [0, guideline] while the
+        // advisory starts at smartspaceHorizontalPadding, producing a ~377px horizontal gap.
+        val largeClockStartMargin =
+            if (!keyguardClockViewModel.clockShouldBeCentered.value) {
+                context.resources.getDimensionPixelSize(R.dimen.smartspace_padding_horizontal) +
+                    context.resources.getDimensionPixelSize(
+                        clocksR.dimen.status_view_margin_horizontal
+                    )
+            } else {
+                0
+            }
         constraints.apply {
-            connect(ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE, START, PARENT_ID, START)
+            connect(
+                ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE,
+                START,
+                PARENT_ID,
+                START,
+                largeClockStartMargin,
+            )
             connect(ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE, END, guideline, END)
             if (
                 com.android.systemui.shared.Flags.clockReactiveSmartspaceLayout() &&
@@ -248,6 +266,12 @@ constructor(
             // height when it goes beyond constraints; otherwise, it use WRAP_CONTENT
             constrainHeight(ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE, WRAP_CONTENT)
             constrainMaxHeight(ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE, 0)
+            // Left-align in split-shade so the clock edge tracks the advisory start margin.
+            // Portrait keeps center bias (0.5) since it spans the full width.
+            setHorizontalBias(
+                ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE,
+                if (!keyguardClockViewModel.clockShouldBeCentered.value) 0f else 0.5f,
+            )
             constrainWidth(ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL, WRAP_CONTENT)
             constrainHeight(
                 ClockViewIds.LOCKSCREEN_CLOCK_VIEW_SMALL,

@@ -220,10 +220,10 @@ public class AssistantInvocationLightsView extends InvocationLightsView
     public void setColors(int color1, int color2, int color3, int color4) {
         mUseNavBarColor = false;
         attemptUnregisterNavBarListener();
-        mAssistInvocationLights.get(0).setColor(color1);
-        mAssistInvocationLights.get(1).setColor(color2);
-        mAssistInvocationLights.get(2).setColor(color3);
-        mAssistInvocationLights.get(3).setColor(color4);
+        super.mAssistInvocationLights.get(0).setColor(color1);
+        super.mAssistInvocationLights.get(1).setColor(color2);
+        super.mAssistInvocationLights.get(2).setColor(color3);
+        super.mAssistInvocationLights.get(3).setColor(color4);
     }
 
     public void setLight(int index, float start, float end) {
@@ -241,7 +241,7 @@ public class AssistantInvocationLightsView extends InvocationLightsView
         int invocationColor = (int) ArgbEvaluator.getInstance().evaluate(darkIntensity, mLightColor,
                 mDarkColor);
         boolean changed = true;
-        for (EdgeLight light : mAssistInvocationLights) {
+        for (EdgeLight light : super.mAssistInvocationLights) {
             changed &= light.setColor(invocationColor);
         }
         if (changed) {

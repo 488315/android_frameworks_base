@@ -62,12 +62,31 @@ public class SmartPixelsReceiver extends BroadcastReceiver implements CoreStarta
                 com.android.internal.R.bool.config_supportSmartPixels)) {
             return;
         }
+        sanitizeSettings();
         mSmartPixelsService = new Intent(mContext,
                 com.android.systemui.smartpixels.SmartPixelsService.class);
         mFilter = new IntentFilter();
         mFilter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         mFilter.addAction(Intent.ACTION_USER_FOREGROUND);
         initiateSettingsObserver();
+    }
+
+    private void sanitizeSettings() {
+        ContentResolver resolver = mContext.getContentResolver();
+        int pattern = Settings.System.getIntForUser(
+                resolver, Settings.System.SMART_PIXELS_PATTERN, 5, UserHandle.USER_CURRENT);
+        if (pattern < 0 || pattern >= com.android.systemui.smartpixels.Grids.Patterns.length) {
+            Log.w(TAG, "Resetting invalid smart_pixels_pattern (" + pattern + ") to default");
+            Settings.System.putIntForUser(resolver, Settings.System.SMART_PIXELS_PATTERN,
+                    5, UserHandle.USER_CURRENT);
+        }
+        int timeout = Settings.System.getIntForUser(
+                resolver, Settings.System.SMART_PIXELS_SHIFT_TIMEOUT, 4, UserHandle.USER_CURRENT);
+        if (timeout < 0 || timeout >= com.android.systemui.smartpixels.Grids.ShiftTimeouts.length) {
+            Log.w(TAG, "Resetting invalid smart_pixels_shift_timeout (" + timeout + ") to default");
+            Settings.System.putIntForUser(resolver, Settings.System.SMART_PIXELS_SHIFT_TIMEOUT,
+                    11, UserHandle.USER_CURRENT);
+        }
     }
 
     private void registerReceiver() {

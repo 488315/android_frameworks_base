@@ -23,6 +23,8 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.UserHandle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
@@ -36,6 +38,8 @@ import com.android.systemui.Flags;
 import com.android.systemui.keyguard.KeyguardIndication;
 import com.android.systemui.res.R;
 import com.android.systemui.shared.shadow.DoubleShadowTextView;
+
+import lineageos.providers.LineageSettings;
 
 /**
  * A view to show hints on Keyguard ("Swipe up to unlock", "Tap again to open").
@@ -128,7 +132,12 @@ public class KeyguardIndicationTextView extends DoubleShadowTextView {
         mMessage = text;
         mKeyguardIndicationInfo = indication;
 
-        if (animate) {
+        boolean animationsEnabled = animate && mAnimationsEnabled && Settings.System.getIntForUser(
+            mContext.getContentResolver(), LineageSettings.System.LOCKSCREEN_TEXT_ANIMATIONS,
+            1,
+                UserHandle.USER_CURRENT) == 1;
+
+        if (animationsEnabled) {
             final boolean hasIcon = indication != null && indication.getIcon() != null;
             AnimatorSet animator = new AnimatorSet();
             // Make sure each animation is visible for a minimum amount of time, while not worrying

@@ -403,11 +403,13 @@ constructor(
             return null
         }
 
+        val isTablet = tl.context.resources.configuration.smallestScreenWidthDp >= 600
+
         return when (r) {
             0 -> if (isRtl) tl else tr
-            1 -> if (isRtl) tr else br
-            2 -> if (isRtl) br else bl
-            3 -> if (isRtl) bl else tl
+            1 -> if (isTablet) (if (isRtl) tl else tr) else (if (isRtl) tr else br)
+            2 -> if (isTablet) (if (isRtl) tr else br) else (if (isRtl) br else bl)
+            3 -> if (isTablet) (if (isRtl) br else bl) else (if (isRtl) bl else tl)
             else -> throw IllegalStateException("unknown rotation")
         }
     }

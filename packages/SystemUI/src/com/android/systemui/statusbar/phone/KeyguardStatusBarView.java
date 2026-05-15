@@ -156,6 +156,22 @@ public class KeyguardStatusBarView extends RelativeLayout {
         super.onConfigurationChanged(newConfig);
         loadDimens();
 
+        // Sync status bar positioning with split bouncer landscape mode
+        // When landscape + split bouncer constraints are enabled, PIN/Pattern/Password views
+        // use split_constraints (50% guideline), so status bar must also shift to align
+        boolean isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        boolean splitBouncerEnabled = getResources().getBoolean(R.bool.update_bouncer_constraints);
+        
+        if (isLandscape && splitBouncerEnabled) {
+            // In split bouncer mode, offset status bar to right side (50% + center within right half)
+            // This ensures clock and status icons align with the PIN/Pattern/Password view
+            int offset = getResources().getDimensionPixelSize(R.dimen.keyguard_security_width) / 2;
+            setTranslationX(offset);
+        } else {
+            // Portrait or single constraint mode: center status bar normally
+            setTranslationX(0);
+        }
+
         MarginLayoutParams lp = (MarginLayoutParams) mMultiUserAvatar.getLayoutParams();
         lp.width = lp.height = getResources().getDimensionPixelSize(
                 R.dimen.multi_user_avatar_keyguard_size);

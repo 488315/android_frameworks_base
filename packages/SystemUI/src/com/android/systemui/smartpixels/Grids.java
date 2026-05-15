@@ -134,15 +134,22 @@ public class Grids {
     };
 
     public static int[] ShiftTimeouts = new int[] { // In milliseconds
-            15 * 1000,
-            30 * 1000,
-            60 * 1000,
-            2 * 60 * 1000,
-            5 * 60 * 1000,
-            10 * 60 * 1000,
-            20 * 60 * 1000,
-            30 * 60 * 1000,
-            60 * 60 * 1000,
+            5 * 1000,          //  0 -  5 seconds
+            10 * 1000,         //  1 - 10 seconds
+            15 * 1000,         //  2 - 15 seconds
+            20 * 1000,         //  3 - 20 seconds
+            25 * 1000,         //  4 - 25 seconds
+            30 * 1000,         //  5 - 30 seconds
+            35 * 1000,         //  6 - 35 seconds
+            40 * 1000,         //  7 - 40 seconds
+            45 * 1000,         //  8 - 45 seconds
+            60 * 1000,         //  9 -  1 minute
+            2 * 60 * 1000,     // 10 -  2 minutes
+            5 * 60 * 1000,     // 11 -  5 minutes
+            10 * 60 * 1000,    // 12 - 10 minutes
+            20 * 60 * 1000,    // 13 - 20 minutes
+            30 * 60 * 1000,    // 14 - 30 minutes
+            60 * 60 * 1000,    // 15 - 60 minutes
     };
 
 }

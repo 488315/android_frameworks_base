@@ -1218,8 +1218,8 @@ public class KeyguardIndicationController {
                 newIndication = computePowerIndication();
             } else {
                 String batteryLevel = NumberFormat.getPercentInstance().format(mBatteryLevel / 100f);
-                String batteryTemp = com.android.internal.util.evolution.ThemeUtils.batteryTemperature(mContext, false);
-                String cpuTemp = com.android.internal.util.evolution.ThemeUtils.getCPUTemp(mContext);
+                String batteryTemp = com.android.internal.util.custom.ThemeUtils.batteryTemperature(mContext, false);
+                String cpuTemp = com.android.internal.util.custom.ThemeUtils.getCPUTemp(mContext);
 
                 Drawable batteryIcon = mContext.getDrawable(R.drawable.ic_ambient_battery);
                 Drawable cpuIcon = mContext.getDrawable(R.drawable.ic_ambient_cpu);
